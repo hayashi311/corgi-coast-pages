@@ -1144,7 +1144,7 @@ async function bakeSky(r){
     sky.width/8,sky.height/8,1);
   device.queue.submit([encoder.finish()]);
 }
-const shared=`
+const viewUniform=`
 diagnostic(off, derivative_uniformity);
 struct View {
   eye: vec3f, time: f32,
@@ -1157,9 +1157,12 @@ struct View {
   pads:array<vec4f,4>,
 }
 @group(0) @binding(0) var<uniform> view: View;
+`;
+const shared=viewUniform+`
 @group(0) @binding(1) var repeatLinear: sampler;
 @group(0) @binding(2) var track: texture_2d<f32>;
 @group(0) @binding(3) var sunDepth: texture_depth_2d;
+@group(0) @binding(15) var depthSampler:sampler;
 @group(0) @binding(4) var grainMap: texture_2d<f32>;
 @group(0) @binding(5) var rings: texture_2d<f32>;
 @group(0) @binding(7) var reflectedCoat: texture_2d<f32>;
@@ -1308,12 +1311,17 @@ fn shade(p:vec3f)->f32{
   let u=fract(texel);
   let left=.5*(1.-u)*(1.-u);
   let right=.5*u*u;
-  let w=array<vec2f,3>(left,1.-left-right,right);
-  var sum=0.;
-  for(var i=0;i<3;i++){for(var j=0;j<3;j++){
-    let d=textureLoad(sunDepth,vec2i(texel)+vec2i(i-1,j-1),0);
-    sum+=w[i].x*w[j].y*smoothstep(-.0017,.0017,d-q.z+.0012);
-  }}
+  let mx=1.-left-right;
+  // Four overlapping 2x2 gathers recover the original nine depth taps.
+  let a=textureGather(sunDepth,depthSampler,floor(texel)/1024.);
+  let b=textureGather(sunDepth,depthSampler,floor(texel)/1024.,vec2i(1,0));
+  let c=textureGather(sunDepth,depthSampler,floor(texel)/1024.,vec2i(0,1));
+  let d=textureGather(sunDepth,depthSampler,floor(texel)/1024.,vec2i(1,1));
+  let w=vec3f(left.x,mx.x,right.x);
+  let z=q.z-.0012;
+  let lo=vec3f(z-.0017);let hi=vec3f(z+.0017);
+  let sum=dot(w,left.y*smoothstep(lo,hi,vec3f(a.w,a.z,b.z))+
+    mx.y*smoothstep(lo,hi,vec3f(a.x,a.y,b.y))+right.y*smoothstep(lo,hi,vec3f(c.x,c.y,d.y)));
   return sum;
 }
 ${coastHeight}
@@ -1422,6 +1430,7 @@ fn adjust(p:vec2i,src:vec4f,c:vec3f,mode:u32)->vec3f{
   let z=rawZ(p);
   let centre=sqrt(dot(luma,src.rgb));
   let near=neighbourhood(p,vec2i(1,0),vec2i(0,1),src,z);
+  if(near.y==0.||centre>=1.04){return tinted;}
   let broad=neighbourhood(p,vec2i(3,2),vec2i(-2,3),src,z);
   let bands=vec2f(centre-near.x,(near.x-broad.x)*broad.y);
   let high=1.-smoothstep(.75,1.04,centre);
@@ -1643,9 +1652,13 @@ var<private> dune: vec3f;
   // displaced layer, view.wind ripples, water film and individual bright facets.
   var e=vec2f(.012,0.);
   var y=sand(p);
-  dune=vec3f(sand(p+e)-y,sand(p+e.yx)-y,sand(p+sun.xz*.38)-y);
   pos=vec3f(p.x,y+mark(p),p.y);
   clip=project(pos);
+  let border=.084+.33*max(abs(grid.x),abs(grid.y));
+  if(any(abs(clip.xy)>clip.w+border/view.lens)){
+    return Output(clip,pos,vec3f(0.));
+  }
+  dune=vec3f(sand(p+e)-y,sand(p+e.yx)-y,sand(p+sun.xz*.38)-y);
   return Output(clip,pos,dune);
 }
 
@@ -1679,19 +1692,26 @@ var<private> dune: vec3f;
   var grit=textureSampleGrad(grainMap,repeatLinear,uvG,gx,gy);
   var grainShade=1.-.21*closeUp*smoothstep(.15,.58,blocker-grit.b-.41*sun.y);
   var coarse=textureSample(grainMap,repeatLinear,p*.24+4.13);
-  var boundary=dist+.25*(coarse.r-.5)+.43*(mottling.r-.5);
-  let lastWash=runup(p.y,view.time-.83);
-  boundary+=.095*sin(p.y*5.8+p.x*8.2)+.088*(1.-lastWash);
-  var wet=1.-smoothstep(.62,2.8,boundary);
-  let damp=runup(p.y,view.time-.41);
-  let previous=runup(p.y,view.time-1.38);
-  let reach=max(max(lastWash,damp),previous-.13);
-  let fresh=smoothstep(-.36,.04,reach-boundary);
-  var film=1.-smoothstep(.55,2.31,boundary+.35*(mottling.r-.5)+.26*(coarse.r-.52));
-  film=sat(.84*film+.27*fresh);
+  var wet=0.;var film=0.;var fresh=0.;
+  var lastWash=0.;var damp=0.;var previous=0.;
+  if(dist<3.6){
+    var boundary=dist+.25*(coarse.r-.5)+.43*(mottling.r-.5);
+    lastWash=runup(p.y,view.time-.83);
+    boundary+=.095*sin(p.y*5.8+p.x*8.2)+.088*(1.-lastWash);
+    wet=1.-smoothstep(.62,2.8,boundary);
+    damp=runup(p.y,view.time-.41);
+    previous=runup(p.y,view.time-1.38);
+    let reach=max(max(lastWash,damp),previous-.13);
+    fresh=smoothstep(-.36,.04,reach-boundary);
+    film=1.-smoothstep(.55,2.31,boundary+.35*(mottling.r-.5)+.26*(coarse.r-.52));
+    film=sat(.84*film+.27*fresh);
+  }
   // Wind ripples have an asymmetric crest and a broken, wandering phase.
   var e=vec2f(.012,0.);
-  var center=mark(p); var xp=mark(p+e); var xn=mark(p-e); var zp=mark(p+e.yx); var zn=mark(p-e.yx);
+  var center=0.;var xp=0.;var xn=0.;var zp=0.;var zn=0.;
+  if(all(abs(p-view.dog.xz)<vec2f(3.06))){
+    center=mark(p);xp=mark(p+e);xn=mark(p-e);zp=mark(p+e.yx);zn=mark(p-e.yx);
+  }
   var disturbed=sat(85.*abs(center)+32.*(abs(xp-xn)+abs(zp-zn)));
   var slope=dune.xy/.012+vec2f(xp-xn,zp-zn)/.024;
   var phase=dot(p,vec2f(40.,13.5))+6.1*mottling.r+2.4*sin(2.*p.y+3.*p.x)+1.87*coarse.r+4.21*field(p*.083+1.7);
@@ -1759,36 +1779,41 @@ var<private> dune: vec3f;
   var halfRay=bisector(v);
   // Seed a stable facet per patch of grains in beach coordinates.
   // Independent of the mip-filtered colour map, even at grazing angles.
-  let cell=p*312.;
-  let grainID=floor(cell);
-  let seed=hash(grainID);
-  let grainTilt=vec2f(hash(grainID+17.3),hash(grainID-4.61))-.5;
-  let plane=normalize(vec3f(-slope.x,1.,-slope.y));
-  let facet=normalize(plane+vec3f(grainTilt.x,0.,grainTilt.y)*1.42);
-  let size=length(fract(cell)-.5);
-  let facetMask=(1.-smoothstep(.16,.52,size))*smoothstep(.56,.82,seed);
-  let sparkle=facetMask*quartzFlash(facet,v)*sat(dot(n,sun)*3.)*sat(nv*5.)*
-    (1.-.85*film)*(1.-smoothstep(1.52,4.45,d));
+  var sparkle=0.;
+  if(d<4.45){
+    let cell=p*312.;
+    let grainID=floor(cell);
+    let seed=hash(grainID);
+    let grainTilt=vec2f(hash(grainID+17.3),hash(grainID-4.61))-.5;
+    let plane=normalize(vec3f(-slope.x,1.,-slope.y));
+    let facet=normalize(plane+vec3f(grainTilt.x,0.,grainTilt.y)*1.42);
+    let size=length(fract(cell)-.5);
+    let facetMask=(1.-smoothstep(.16,.52,size))*smoothstep(.56,.82,seed);
+    sparkle=facetMask*quartzFlash(facet,v)*sat(dot(n,sun)*3.)*sat(nv*5.)*
+      (1.-.85*film)*(1.-smoothstep(1.52,4.45,d));
+  }
   var quartz=fresnel(.044,dot(sun,halfRay));
   base+=vec3f(1.,.922,.762)*shadeMask*(glint/(1.+glint)+sparkle*(6.3+16.*quartz));
   // Scattered coarse shell fragments cast their own short shadows.
-  var tile=p*13.;
-  var id=floor(tile); var uv=fract(tile)-.5;
-  var toss=hash(id);
-  var offset=vec2f(hash(id+12.1),hash(id-3.1))-.5;
-  var stone=(uv-offset*.67)*vec2f(1.,1.27);
-  var radius=.018+.15*pow(toss,9.);
-  var mask=1.-smoothstep(2.,5.4,d);
-  var pebble=mask*(1.-smoothstep(radius*.55,radius,length(stone)));
-  base*=1.-.36*mask*(1.-smoothstep(0.,radius*1.33,length(stone+sun.xz*radius*.55)));
-  var shell=mix(vec3f(.24,.168,.114),vec3f(.92,.872,.78),hash(id+2.));
-  if(pebble>0.){
-    let chip=normalize(n+vec3f(stone.x,.22*radius,stone.y)*(.68/radius));
-    let lustre=facetSun(chip,v,vec2f(.045-.031*wet),.051);
-    let tint=shell*(.65+.48*sat(dot(chip,sun)))*diffuseView(chip,v,.72)*ao;
-    let shellSky=atmosphere(reflect(-v,chip));
-    let glazed=mix(tint,shellSky,fresnel(.049,dot(v,chip))*(.25+.49*wet));
-    base=mix(base,glazed+vec3f(.8,.76,.69)*shadeMask*lustre/(1.+lustre),pebble*(1.-.75*disturbed));
+  if(d<5.4){
+    var tile=p*13.;
+    var id=floor(tile); var uv=fract(tile)-.5;
+    var toss=hash(id);
+    var offset=vec2f(hash(id+12.1),hash(id-3.1))-.5;
+    var stone=(uv-offset*.67)*vec2f(1.,1.27);
+    var radius=.018+.15*pow(toss,9.);
+    var mask=1.-smoothstep(2.,5.4,d);
+    var pebble=mask*(1.-smoothstep(radius*.55,radius,length(stone)));
+    base*=1.-.36*mask*(1.-smoothstep(0.,radius*1.33,length(stone+sun.xz*radius*.55)));
+    var shell=mix(vec3f(.24,.168,.114),vec3f(.92,.872,.78),hash(id+2.));
+    if(pebble>0.){
+      let chip=normalize(n+vec3f(stone.x,.22*radius,stone.y)*(.68/radius));
+      let lustre=facetSun(chip,v,vec2f(.045-.031*wet),.051);
+      let tint=shell*(.65+.48*sat(dot(chip,sun)))*diffuseView(chip,v,.72)*ao;
+      let shellSky=atmosphere(reflect(-v,chip));
+      let glazed=mix(tint,shellSky,fresnel(.049,dot(v,chip))*(.25+.49*wet));
+      base=mix(base,glazed+vec3f(.8,.76,.69)*shadeMask*lustre/(1.+lustre),pebble*(1.-.75*disturbed));
+    }
   }
   // A receding front leaves an irregular lace of wet foam on the sand
   // outside the last water triangle. Advect it with the previous wash.
@@ -1872,6 +1897,13 @@ fn surfaceAt(p:vec2f)->vec4f{
   let vertexIndex=i32(id);
   grid=in_grid;
   var p=grid+vec2f(0.,view.dog.z);
+  // Suppress the three analytic wave evaluations well behind the frustum.
+  let levelPos=vec3f(p.x,.054,p.y);
+  let approx=project(levelPos);
+  let border=1.48+.245*max(abs(grid.x),abs(grid.y));
+  if(any(abs(approx.xy)>approx.w+border/view.lens)){
+    return Output(approx,levelPos,vec3f(0.,1.,0.),vec4f(0.),0.);
+  }
   var a=surfaceAt(p);
   var e=vec2f(.023,0.);
   var slope=vec2f(surfaceAt(p+e).x,surfaceAt(p+e.yx).x)-a.x;
@@ -1924,7 +1956,8 @@ fn wake(p:vec2f)->f32{
   var wd=abs(p-view.dog.xz);
   var nearPaw=1.-smoothstep(1.38,1.78,max(wd.x,wd.y));
   var e=vec2f(.015,0.);
-  var rip=vec2f(wake(p+e)-wake(p-e),wake(p+e.yx)-wake(p-e.yx))*(nearPaw/.03);
+  var rip=vec2f(0.);
+  if(nearPaw>0.){rip=vec2f(wake(p+e)-wake(p-e),wake(p+e.yx)-wake(p-e.yx))*(nearPaw/.03);}
   // Warp both normal scales with the swell. A repeated square noise
   // pattern is particularly visible along the sun path from the dunes.
   let distortion=vec2f(sin(dot(p,vec2f(.54,.21))-.74*t),cos(dot(p,vec2f(.31,-.65))-.52*t));
@@ -1981,54 +2014,58 @@ fn wake(p:vec2f)->f32{
   water+=vec3f(1.,.884,.69)*(1.31*sunDisk/(1.+sunDisk)+.066*pow(shine,16.));
   water+=vec3f(.062,.126,.114)*breakers.z*breakers.y;
   // The lace stretches with the moving front, and breaks into individual cells.
-  var foamUV=vec2f(p.x*.69-.21*breakers.x,p.y*.82)-vec2f(t*.197,t*.021);
-  foamUV+=.145*vec2f(b.r,a.r)+.029*vec2f(field(p*.82),field(p*.96+3.));
-  var cells=textureSample(grainMap,repeatLinear,foamUV);
-  var fine=textureSample(grainMap,repeatLinear,foamUV*2.57+vec2f(t*.041,0.));
-  var lace=1.-smoothstep(.01,.103,cells.g+.158*(fine.r-.5));
-  // Break up the cellular network as seawater drains between foam streaks.
-  lace*=smoothstep(.20,.62,cells.r+.27*(fine.r-.5));
-  var bubbles=(1.-smoothstep(.014,.096,fine.g+.16*(a.r-.46)))*smoothstep(.27,.62,fine.r+.22*(b.r-.5));
-  var spray=smoothstep(.64,.97,breakers.y+.7*(b.r-.56)+.4*(a.r-.52))*breakers.z;
-  var line=1.-smoothstep(.001,.015,depth+.047*(cells.r-.5)+.029*(fine.r-.5));
-  var washFoam=(1.-smoothstep(.012,.185,depth))*(.45+.54*smoothstep(.26,.51,cells.r));
-  var streak=smoothstep(.48,.72,.59*cells.r+.41*fine.r);
-  let cap=smoothstep(.76,.99,breakers.y*.63+.52*b.r)*smoothstep(.065,.27,mass)*(1.-smoothstep(.51,2.6,mass));
-  var spindrift=smoothstep(.54,.89,breakers.y+.53*(cells.r-.5)+.19*(fine.r-.5))*breakers.z;
-  var foam=sat(spindrift*(.42*bubbles+.41*streak)+spray*(.32+.46*lace+.37*fine.r)+cap
-    +wash*max(line*(.54+.48*lace+.34*streak),washFoam*(.35*lace+.53*bubbles+1.22*streak)));
-  // The thicker lip breaks into filaments which linger in the backwash.
-  var fringe=1.-smoothstep(.006,.037,depth+.015*(cells.r-.5));
-  var web=washFoam*wash*(.09+.36*lace+.23*bubbles+.84*streak);
-  foam=sat(foam*(.69+.32*fine.b+.25*cells.r)+smoothstep(.023,.13,length(rip))*.58*lace
-    +wash*fringe*(.16+.39*streak+.17*bubbles)+web*(.23+.46*smoothstep(.36,.7,a.r)));
-  // Wind tears the lip open in patches. Thin areas transmit green
-  // light. Thick foam casts a local shadow into the trough below.
-  let froth=textureSample(grainMap,repeatLinear,foamUV*3.59+vec2f(.03,-.09)*t);
-  let crestVar=.44*cells.r+.32*fine.r+.24*froth.r;
-  let lip=1.-smoothstep(.024,.205,breakers.x+.22*(cells.r-.5)+.074*(fine.r-.5));
-  let torn=smoothstep(.37,.62,crestVar+.41*lace+.33*bubbles+.22*(froth.b-.5));
-  let pocket=smoothstep(.38,.59,crestVar+.21*streak+.32*lace);
-  let edgeFoam=wash*sat(.38*fringe+washFoam*(.29+.74*pocket+.39*lace));
-  let aerated=sat(.31+.83*torn+.25*froth.g);
-  let flow=swash(p.y,t-.21)-(breakers.x+breakers.w);
-  let retreat=smoothstep(-.07,.21,flow);
-  let churn=smoothstep(.092,.23,mass)*breakers.z;
-  let veil=wash*smoothstep(.06,.51,breakers.x)*(.38+.59*retreat);
-  foam=sat((foam+.32*lip+.36*spray)*(.09+1.18*torn)+edgeFoam*aerated);
-  foam=foam*(1.-veil*.75)+.19*churn*lace*spray;
-  foam=sat(foam+.45*lip*wash*(1.-retreat*.52)*torn+.25*spray*streak);
-  water=mix(water,reflection,veil*.31);
-  let translucence=breakers.y*breakers.z*(1.-foam);
-  water=mix(water,vec3f(.21,.61,.54),translucence*.47);
-  water*=1.-.28*lip*(1.-foam);
-  var white=vec3f(1.,.986,.963)*(.39+.61*crestVar+.38*froth.b+.18*lace+.16*bubbles);
-  white*=1.-.24*wash*(1.-smoothstep(.006,.038,depth))*(1.-.8*lace-.2*fine.b);
-  water=mix(water,white*mix(1.,diffuseView(n,v,.48),.32),foam);
+  // Deep water cannot support the foamy lip or the footprint wake.
+  // Preserve the unresolved glints while skipping the shore-only reads.
+  var foam=0.;
+  if(mass<2.6||breakers.z>0.||breakers.x<.38||nearPaw>0.){
+    var foamUV=vec2f(p.x*.69-.21*breakers.x,p.y*.82)-vec2f(t*.197,t*.021);
+    foamUV+=.145*vec2f(b.r,a.r)+.029*vec2f(field(p*.82),field(p*.96+3.));
+    var cells=textureSample(grainMap,repeatLinear,foamUV);
+    var fine=textureSample(grainMap,repeatLinear,foamUV*2.57+vec2f(t*.041,0.));
+    var lace=1.-smoothstep(.01,.103,cells.g+.158*(fine.r-.5));
+    // Break up the cellular network as seawater drains between foam streaks.
+    lace*=smoothstep(.20,.62,cells.r+.27*(fine.r-.5));
+    var bubbles=(1.-smoothstep(.014,.096,fine.g+.16*(a.r-.46)))*smoothstep(.27,.62,fine.r+.22*(b.r-.5));
+    var spray=smoothstep(.64,.97,breakers.y+.7*(b.r-.56)+.4*(a.r-.52))*breakers.z;
+    var line=1.-smoothstep(.001,.015,depth+.047*(cells.r-.5)+.029*(fine.r-.5));
+    var washFoam=(1.-smoothstep(.012,.185,depth))*(.45+.54*smoothstep(.26,.51,cells.r));
+    var streak=smoothstep(.48,.72,.59*cells.r+.41*fine.r);
+    let cap=smoothstep(.76,.99,breakers.y*.63+.52*b.r)*smoothstep(.065,.27,mass)*(1.-smoothstep(.51,2.6,mass));
+    var spindrift=smoothstep(.54,.89,breakers.y+.53*(cells.r-.5)+.19*(fine.r-.5))*breakers.z;
+    foam=sat(spindrift*(.42*bubbles+.41*streak)+spray*(.32+.46*lace+.37*fine.r)+cap
+      +wash*max(line*(.54+.48*lace+.34*streak),washFoam*(.35*lace+.53*bubbles+1.22*streak)));
+    // The thicker lip breaks into filaments which linger in the backwash.
+    var fringe=1.-smoothstep(.006,.037,depth+.015*(cells.r-.5));
+    var web=washFoam*wash*(.09+.36*lace+.23*bubbles+.84*streak);
+    foam=sat(foam*(.69+.32*fine.b+.25*cells.r)+smoothstep(.023,.13,length(rip))*.58*lace
+      +wash*fringe*(.16+.39*streak+.17*bubbles)+web*(.23+.46*smoothstep(.36,.7,a.r)));
+    // Wind tears the lip open in patches. Thin areas transmit green
+    // light. Thick foam casts a local shadow into the trough below.
+    let froth=textureSample(grainMap,repeatLinear,foamUV*3.59+vec2f(.03,-.09)*t);
+    let crestVar=.44*cells.r+.32*fine.r+.24*froth.r;
+    let lip=1.-smoothstep(.024,.205,breakers.x+.22*(cells.r-.5)+.074*(fine.r-.5));
+    let torn=smoothstep(.37,.62,crestVar+.41*lace+.33*bubbles+.22*(froth.b-.5));
+    let pocket=smoothstep(.38,.59,crestVar+.21*streak+.32*lace);
+    let edgeFoam=wash*sat(.38*fringe+washFoam*(.29+.74*pocket+.39*lace));
+    let aerated=sat(.31+.83*torn+.25*froth.g);
+    let flow=swash(p.y,t-.21)-(breakers.x+breakers.w);
+    let retreat=smoothstep(-.07,.21,flow);
+    let churn=smoothstep(.092,.23,mass)*breakers.z;
+    let veil=wash*smoothstep(.06,.51,breakers.x)*(.38+.59*retreat);
+    foam=sat((foam+.32*lip+.36*spray)*(.09+1.18*torn)+edgeFoam*aerated);
+    foam=foam*(1.-veil*.75)+.19*churn*lace*spray;
+    foam=sat(foam+.45*lip*wash*(1.-retreat*.52)*torn+.25*spray*streak);
+    water=mix(water,reflection,veil*.31);
+    let translucence=breakers.y*breakers.z*(1.-foam);
+    water=mix(water,vec3f(.21,.61,.54),translucence*.47);
+    water*=1.-.28*lip*(1.-foam);
+    var white=vec3f(1.,.986,.963)*(.39+.61*crestVar+.38*froth.b+.18*lace+.16*bubbles);
+    white*=1.-.24*wash*(1.-smoothstep(.006,.038,depth))*(1.-.8*lace-.2*fine.b);
+    water=mix(water,white*mix(1.,diffuseView(n,v,.48),.32),foam);
+  }
   water+=vec3f(1.,.948,.835)*smoothstep(.76,.97,b.b)*smoothstep(.11,.58,shine)*smoothstep(.1,1.9,deep);
   water*=mix(vec3f(.586,.658,.733),vec3f(1.),shade(pos));
-  let distant=offshoreLight(-v,airHaze(-v));
-  water=mix(water,distant,smoothstep(38.,116.,dist));
+  if(dist>38.){water=mix(water,offshoreLight(-v,airHaze(-v)),smoothstep(38.,116.,dist));}
   var result=linearColor(water);
   if(view.immersion>0.&&nearPaw>0.&&dist<3.6){
     let offset=vec2f(dot(n,view.basis[0]),-dot(n,view.basis[1]));
@@ -2314,18 +2351,14 @@ struct Output {
 }
 
 ${coatFlow}
-@vertex fn vs(@location(0) in_center:vec3f,
-  @location(1) in_outward:vec3f,
-  @location(2) in_forward:vec3f,
-  @location(3) in_pigment:vec4f,
-  @location(4) in_cellUV:vec2f,
-  @location(5) in_grain:vec4f,
-  @location(6) in_follicles:vec3f,
-  @builtin(vertex_index) id:u32,
-  @builtin(instance_index) inst:u32)->Output {
+@vertex fn vs(@location(0) inst:u32,@builtin(vertex_index) id:u32)->Output {
   var clip:vec4f;
   let vertexIndex=i32(id);
-  forward=in_forward; cellUV=in_cellUV; follicles=in_follicles;
+  let rootKey=22u*inst;
+  let in_outward=surface3(rootKey+3u);
+  forward=surface3(rootKey+6u);
+  cellUV=vec2f(surfaceData[rootKey+13u],surfaceData[rootKey+14u]);
+  follicles=surface3(rootKey+19u);
   // Fixed quasi-uniform coordinates per skin quad. Follow exactly the
   // same diagonal as skinIndex, including the seam of each ring. New
   // LOD samples extend the sequence without moving existing follicles.
@@ -2345,7 +2378,7 @@ ${coatFlow}
   outward=w.x*surface3(ka+3u)+w.y*surface3(kb+3u)+w.z*surface3(kc+3u);
   pigment=w.x*dye(ka)+w.y*dye(kb)+w.z*dye(kc);
   cellUV+=q;
-  saddle=saddleWeight(in_grain.w);
+  saddle=saddleWeight(surfaceData[rootKey+18u]);
   let fa=hair[a];let fb=hair[b];let fc=hair[c];
   sway=w.x*fa.tip+w.y*fb.tip+w.z*fc.tip;
   grain=w.x*fa.grain+w.y*fb.grain+w.z*fc.grain;
@@ -2353,7 +2386,7 @@ ${coatFlow}
   let wet=dot(w,vec3f(fa.last.w,fb.last.w,fc.last.w))-1.;
   pigment*=vec4f(vec3f(1.-.31*wet),1.-.39*wet);
   let i=vertexIndex%8;
-  let t=f32(i/2)/3.;
+  let t=min(.5*f32(i/2),1.);
   let edge=f32(i%2)*2.-1.;
   let fine=vertexIndex>=40;
   let uv=cellUV+f32(vertexIndex/8)*vec2f(.371,.719);
@@ -2554,6 +2587,70 @@ fn sprayProfile(kind:f32,size:f32,depth:f32,seed:f32)->vec3f{
   }
 }`
 };
+// A screen-space test per patch, before expanding any strands. A bit
+// mask per 32 roots preserves the original alpha blending order even
+// when workgroups finish in a different order from one frame to the next.
+const maxGuides=14592,guideBytes=maxGuides*4;
+const visibleCoat=viewUniform+`
+@group(0) @binding(1) var hideDepth:texture_depth_2d;
+@group(0) @binding(2) var<storage,read> surface:array<f32>;
+@group(0) @binding(3) var<storage,read> types:array<u32>;
+@group(0) @binding(4) var<storage,read_write> masks:array<vec4u>;
+@group(0) @binding(5) var<storage,read_write> ids:array<u32>;
+@group(0) @binding(6) var<storage,read_write> args:array<u32>;
+fn visible(i:u32)->bool{
+  if(types[i]==0u){return false;}
+  let k=22u*i;
+  let p=vec3f(surface[k],surface[k+1u],surface[k+2u]);
+  let n=vec3f(surface[k+3u],surface[k+4u],surface[k+5u]);
+  let eye=view.eye-p;
+  let v=(p-view.eye)*view.basis;
+  let clip=vec4f(v.xy/view.lens,v.z*1.000095-.0195,v.z);
+  let uv=clip.xy/clip.w*vec2f(.5,-.5)+.5;
+  let size=vec2f(textureDimensions(hideDepth));
+  let xy=vec2i(clamp(uv*size,vec2f(0.),size-1.));
+  let limit=clip.w-.032-2.*surface[k+12u];
+  // Protect the outline and leave room for wind and the adjacent roots.
+  let occluded=limit*(1.000095-textureLoad(hideDepth,xy,0))>.0195;
+  return !occluded&&dot(n,eye)>=-.46*length(eye);
+}
+var<workgroup> flags:array<atomic<u32>,6>;
+@compute @workgroup_size(64)
+fn classify(@builtin(global_invocation_id) id:vec3u,@builtin(local_invocation_index) lane:u32){
+  let i=id.x;let halfIndex=lane/32u;
+  if(visible(i)){
+    let bit=1u<<(lane%32u);
+    atomicOr(&flags[halfIndex*3u],bit);
+    if(types[i]>1u){atomicOr(&flags[halfIndex*3u+types[i]-1u],bit);}
+  }
+  workgroupBarrier();
+  if(lane<2u){
+    let t=lane*3u;
+    masks[i/64u*2u+lane]=vec4u(atomicLoad(&flags[t]),atomicLoad(&flags[t+1u]),atomicLoad(&flags[t+2u]),0u);
+  }
+}
+var<workgroup> scan:array<vec3u,64>;
+@compute @workgroup_size(64)
+fn compact(@builtin(global_invocation_id) id:vec3u,@builtin(local_invocation_index) lane:u32){
+  let row=id.x/32u;
+  var total=vec3u(0u);
+  for(var j=lane;j<row/2u*2u;j+=64u){total+=countOneBits(masks[j].xyz);}
+  scan[lane]=total;
+  workgroupBarrier();
+  for(var s=32u;s>0u;s/=2u){
+    if(lane<s){scan[lane]+=scan[lane+s];}
+    workgroupBarrier();
+  }
+  let bits=masks[row].xyz;
+  let bit=1u<<(lane%32u);
+  var base=scan[0];
+  if(lane>=32u){base+=countOneBits(masks[row-1u].xyz);}
+  let rank=base+countOneBits(bits&vec3u(bit-1u));
+  for(var j=0u;j<3u;j++){
+    if((bits[j]&bit)!=0u){ids[j*${maxGuides}u+rank[j]]=id.x;}
+    if(id.x==${maxGuides-1}u){args[5u*j+1u]=base[j]+countOneBits(bits[j]);}
+  }
+}`;
 const simulation=`
 struct Step {
   dog: vec4f, // world xyz, time
@@ -2591,6 +2688,24 @@ struct Hair {tip:vec4f, speed:vec4f, last:vec4f, grain:vec4f, breeze:vec4f, rate
 @group(0) @binding(14) var<storage,read_write> hair:array<Hair>;
 @group(0) @binding(15) var<storage,read> anatomy:array<vec4f>;
 
+// Stamp scatters atomically. In the following dispatch every cell has
+// one owner, so eroding the whole field needs no atomic exchanges.
+@group(0) @binding(23) var<storage,read_write> bedForce:array<vec4i>;
+@group(0) @binding(24) var<storage,read_write> splashForce:array<i32>;
+// Track active 8x8 blocks in physical (wrapped) storage. A block
+// wakes for an impulse, a non-empty neighbour, or one final write of
+// zero to the older half of the ping-pong field.
+@group(0) @binding(25) var<storage,read_write> activeBed:array<atomic<u32>>;
+@group(0) @binding(26) var<storage,read_write> nextBed:array<atomic<u32>>;
+@group(0) @binding(27) var<storage,read_write> solveBed:array<u32>;
+fn blockOf(i:u32)->u32{return (i>>12u)*64u+((i>>3u)&63u);}
+fn blockAt(p:vec2i)->u32{return atomicLoad(&activeBed[(p.y&63)*64+(p.x&63)]);}
+@compute @workgroup_size(8,8)
+fn schedule(@builtin(global_invocation_id) id:vec3u){
+  let tile=id.y*64u+id.x;let p=vec2i(id.xy);let e=vec2i(1,0);
+  let next=atomicExchange(&nextBed[tile],0u);
+  solveBed[tile]=next|blockAt(p)|blockAt(p-e)|blockAt(p+e)|blockAt(p-e.yx)|blockAt(p+e.yx)|u32(sim.prev.w);
+}
 fn cell(p:vec2i)->u32 {return u32((p.y&511)*512+(p.x&511));}
 fn ring(p:vec2i)->u32 {return u32((p.y&255)*256+(p.x&255));}
 fn frameCenter()->vec2i {return vec2i(round(sim.dog.xz/.012));}
@@ -2635,6 +2750,7 @@ fn stamp(@builtin(global_invocation_id) id:vec3u){
   let rim=(1.-smoothstep(0.,.39,abs(v-1.22)))*(.36-.089*dot(e.basis.xy,delta))*crust;
   let cut=e.force.y*(rim*mix(.39,.92,wet)-bowl*(1.-sim.slide.y*.21))*
     (1.-shear*(.12+.41*rand(u32(e.style.z)+69u)));
+  atomicStore(&activeBed[blockOf(i)],1u);
   atomicAdd(&force[i].bed,i32(round(cut)));
   if(cut>=0.){return;}
   let outward=delta/max(.06,u);
@@ -2642,6 +2758,7 @@ fn stamp(@builtin(global_invocation_id) id:vec3u){
   let dest=cell(vec2i(round(p+radius*(outward*.99+.38*push))));
   let amount=round(-cut*mix(.82,.24,wet));
   let velocity=amount*e.force.w*(outward*.63+push)*256.;
+  atomicStore(&activeBed[blockOf(dest)],1u);
   atomicAdd(&force[dest].loose,i32(amount));
   atomicAdd(&force[dest].x,i32(velocity.x));
   atomicAdd(&force[dest].z,i32(velocity.y));
@@ -2656,33 +2773,35 @@ fn flux(v:vec4f)->vec2f{
 fn total(v:vec4f)->f32{return v.x+v.y;}
 @compute @workgroup_size(8,8)
 fn erode(@builtin(global_invocation_id) id:vec3u){
-  let q=vec2i(id.xy)-vec2i(256);
-  let ij=frameCenter()+q;
-  let xy=ij&vec2i(511);
-  let i=cell(ij);
-  let impulse=vec4f(f32(atomicExchange(&force[i].bed,0)),f32(atomicExchange(&force[i].loose,0)),
-    f32(atomicExchange(&force[i].x,0))/256.,f32(atomicExchange(&force[i].z,0))/256.)*.00039;
+  let xy=vec2i(id.xy);
+  let i=cell(xy);let tile=blockOf(i);
+  if(solveBed[tile]==0u){return;}
+  let center=frameCenter();
+  let q=((xy-center+vec2i(256))&vec2i(511))-vec2i(256);
+  let ij=center+q;
+  let impulse=vec4f(bedForce[i])*vec4f(.00039,.00039,.00039/256.,.00039/256.);
+  if(any(impulse!=vec4f(0.))){bedForce[i]=vec4i(0);}
   let prev=sandIn[i];
+  // Empty cells cannot transport momentum. A change can arrive only
+  // from an impulse or from one of the four direct neighbours.
+  let e=vec2i(1,0);
+  let l=sandIn[cell(ij-e)];let r=sandIn[cell(ij+e)];
+  let b=sandIn[cell(ij-e.yx)];let f=sandIn[cell(ij+e.yx)];
+  if(all(prev==vec4f(0.))&&all(impulse==vec4f(0.))&&
+     all(abs(l.xy)+abs(r.xy)+abs(b.xy)+abs(f.xy)==vec2f(0.))){
+    sandOut[i]=vec4f(0.);textureStore(heights,xy,vec4f(0.));return;
+  }
   var v=vec4f(0.);
   if(all(abs(q)<vec2i(253))&&all(abs(ij-vec2i(sim.prev.xy))<vec2i(253))){
     let dt=sim.timing.y;
     let vel=abs(flux(prev));
     var flow=prev.yzw*(1.-vel.x-vel.y);
     let slope=sim.motion.zw*sim.slope.y+vec2f(sim.motion.w,-sim.motion.z)*sim.slope.x;
-    var smoothBed=0.;
-    var diff=vec2f(0.);
-    let dirs=array<vec2i,4>(vec2i(-1,0),vec2i(1,0),vec2i(0,-1),vec2i(0,1));
-    for(var k=0u;k<4;k++){
-      let dir=vec2f(dirs[k]);
-      let nb=sandIn[cell(ij+dirs[k])];
-      flow+=nb.yzw*max(0.,-dot(dir,flux(nb)));
-      let dh=total(nb)-total(prev);
-      diff+=dir*dh;
-      smoothBed+=sign(dh)*max(0.,abs(dh)-.009);
-    }
-    if(all(prev==vec4f(0.))&&flow.x==0.&&smoothBed==0.&&all(impulse==vec4f(0.))){
-      sandOut[i]=vec4f(0.);textureStore(heights,xy,vec4f(0.));return;
-    }
+    flow+=l.yzw*max(0.,flux(l).x)+r.yzw*max(0.,-flux(r).x);
+    flow+=b.yzw*max(0.,flux(b).y)+f.yzw*max(0.,-flux(f).y);
+    let dh=vec4f(total(l),total(r),total(b),total(f))-total(prev);
+    let diff=dh.yw-dh.xz;
+    let smoothBed=dot(sign(dh),max(vec4f(0.),abs(dh)-.009));
     let pos=vec2f(ij)*.012;
     let coast=pos.x-shore(pos.y);
     let dry=smoothstep(.45,2.52,coast);
@@ -2696,6 +2815,7 @@ fn erode(@builtin(global_invocation_id) id:vec3u){
     v+=vec4f(0.,impulse.yzw);
     if(v.y<.000002){v=vec4f(v.x+v.y,0.,0.,0.);}
   }
+  if(any(v!=vec4f(0.))){atomicStore(&nextBed[tile],1u);}
   sandOut[i]=v;
   textureStore(heights,xy,vec4f(total(v),v.y,v.zw));
 }
@@ -2705,7 +2825,8 @@ fn wave(@builtin(global_invocation_id) id:vec3u){
   let q=vec2i(id.xy)-vec2i(128);
   let ij=vec2i(round(sim.dog.xz/.015))+q;
   let i=ring(ij);
-  let kick=f32(atomicExchange(&hits[i],0))*.000001;
+  let kick=f32(splashForce[i])*.000001;
+  if(kick!=0.){splashForce[i]=0;}
   let a=waterIn[i];
   let e=vec2i(1,0);
   let lap=waterIn[ring(ij+e)].x+waterIn[ring(ij-e)].x+
@@ -2869,7 +2990,38 @@ fn moveDrops(@builtin(global_invocation_id) id:vec3u){
 // Sliding skin, anchored to the deforming muscle surface. Couple
 // neighbouring vertices only within a single closed section. Lengths in m.
 struct SkinMotion {last:vec4f, shift:vec4f, velocity:vec4f}
-@group(0) @binding(17) var<storage,read> muscle:array<f32>;
+@group(0) @binding(17) var<storage,read_write> muscle:array<f32>;
+struct Ring {center:vec4f,x:vec4f,y:vec4f,z:vec4f,fold:vec4f,tension:vec4f,prick:vec4f}
+@group(0) @binding(21) var<storage,read> ringsPose:array<Ring>;
+@group(0) @binding(22) var<storage,read> restShape:array<f32>;
+// Expand the ring frames here so only a few hundred frames cross the bus.
+// Position first, then differentiate across adjacent rings in drape.
+@compute @workgroup_size(64)
+fn pose(@builtin(global_invocation_id) id:vec3u){
+  let i=id.x;if(i>=u32(sim.timing.w)){return;}
+  let k=22u*i;let b=10u*i;
+  let r=ringsPose[u32(restShape[b+9u])];
+  let u=restShape[b];let v=restShape[b+1u];let side=select(0u,1u,u>=0.);
+  var x=r.center.w*u+restShape[b+2u];
+  var y=r.x.w*v+restShape[b+3u];
+  var z=restShape[b+4u];
+  let a=restShape[b+5u];let c=restShape[b+6u];
+  let region=muscle[k+18u];
+  if(region==1.){
+    let rise=r.tension[side]*a;
+    x+=u*(rise+r.tension[side+2u]*c);
+    y+=v*rise;
+  }else if(region==5.){
+    x+=a*r.tension[side]+c*r.tension[side+2u];
+    y+=restShape[b+7u]*r.prick[side]+restShape[b+8u]*r.y.w;
+  }else if(region==4.){z+=a*r.z.w;}
+  let p=r.center.xyz+x*r.x.xyz+y*r.y.xyz+z*r.fold.xyz;
+  let outward=u*r.x.xyz+v*r.y.xyz;
+  for(var j=0u;j<3u;j++){
+    muscle[k+j]=p[j];muscle[k+j+3u]=outward[j];
+    muscle[k+j+6u]=r.z[j];muscle[k+j+15u]=r.x[j];
+  }
+}
 @group(0) @binding(18) var<storage,read_write> skinMotion:array<SkinMotion>;
 @group(0) @binding(19) var<storage,read> neighbours:array<vec4u>;
 @group(0) @binding(20) var<storage,read_write> dermis:array<f32>;
@@ -2878,7 +3030,12 @@ fn muscle3(k:u32)->vec3f{return vec3f(muscle[k],muscle[k+1u],muscle[k+2u]);}
 fn drape(@builtin(global_invocation_id) id:vec3u){
   let i=id.x;if(i>=u32(sim.timing.w)){return;}
   let k=22u*i;
-  let p=muscle3(k)-sim.dog.xyz;let n=muscle3(k+3u);
+  let p=muscle3(k)-sim.dog.xyz;var n=muscle3(k+3u);
+  let adj=neighbours[i]*22u;
+  let area=cross(muscle3(adj.y)-muscle3(adj.x),muscle3(adj.w)-muscle3(adj.z));
+  let len=length(area);
+  if(len>1e-7){n=select(-area,area,dot(area,n)>0.)/len;}
+  muscle[k+3u]=n.x;muscle[k+4u]=n.y;muscle[k+5u]=n.z;
   let region=u32(muscle[k+18u]);let h=anatomy[i].z;
   // Attach at the skull, paws, tail tip and thin ends of the limb.
   var slack=0.;
@@ -3506,11 +3663,30 @@ function muscles(rig){
   }
 }
 // The trunk, four limbs, ruff, skull and pinnae share a streaming mesh.
-const anatomy=new Float32Array(14592*4);
-const skinStride=22,skinData=new Float32Array(14592*skinStride),skinIndex=[];
-const featherRanges=[],coatPatches=[],skinLinks=new Uint32Array(14592*4);
+const anatomy=new Float32Array(maxGuides*4);
+const skinStride=22,skinData=new Float32Array(maxGuides*skinStride),skinIndex=[];
+const featherRanges=[],coatPatches=[],skinLinks=new Uint32Array(maxGuides*4);
 let skinCount=0,skinBuilt=false;
-function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings=0,face=false,blades=null){
+// Bind pose in ring-local space. Pigment, follicle positions, grooves and
+// expression weights stay attached to the same vertices through every pose.
+const bindStride=10,bindShape=new Float32Array(skinData.length/skinStride*bindStride);
+// One row supplies an animated frame and its left/right muscle weights.
+const ringPose=new Float32Array(640*28);
+let ringCount=0;
+function poseRow(C,X,Y,Z,rx,ry,blades,face,ear){
+  const k=(ringCount++)*28,F=ear?ear.fold.B[2]:Z,r=ringPose;
+  for(let i=0;i<3;i++){
+    r[k+i]=C[i];r[k+4+i]=X[i];r[k+8+i]=Y[i];r[k+12+i]=Z[i];r[k+16+i]=F[i];
+  }
+  r[k+3]=rx;r[k+7]=ry;r[k+11]=face?sim.breath.gape:0;r[k+15]=ear?ear.tip:0;
+  if(blades){
+    r[k+20]=blades[0];r[k+21]=blades[1];r[k+22]=.003+.014*sim.pullR;r[k+23]=.003+.014*sim.pullL;
+  }else if(face){
+    r[k+20]=sim.pinR;r[k+21]=sim.pinL;r[k+22]=sim.drawR;r[k+23]=sim.drawL;
+    r[k+24]=sim.prickR;r[k+25]=sim.prickL;
+  }
+}
+function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings=0,face=false,blades=null,ear=null){
   const start=skinCount,rows=(rings.length-1)*subdiv;
   if(!skinBuilt)coatPatches.push({start,count:columns*rows});
   // Add guard hairs on the haunches and rear leg feathers in the chase view.
@@ -3544,6 +3720,11 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings
       const forward=unit(cross(tangent,X));
       Y=unit(lerp(Z,forward,.76*smooth(front?4:5,front?5:6,h)));
     }
+    if(!skinBuilt)buildRow(j,h,rx,ry);
+    poseRow(center,X,Y,Z,rx,ry,blades,face,ear);
+    skinCount+=columns;
+  }
+  function buildRow(j,h,rx,ry){
     // Preserve the old tail and saddle coordinates; the ruff continues
     // past the withers in that same parameterisation.
     const ratio=tailRings?(h-tailRings)/10:h/(rings.length-1);
@@ -3561,18 +3742,14 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings
       const flank=trunk&&!paint?.018*smooth(.16,.39,ratio)*(1-smooth(.57,.81,ratio)):0;
       // The skin above the moving blade rises on that side. Neck
       // tension widens the shorter side continuously into the cheek.
-      const blade=blades?blades[x<0?0:1]*smooth(.51,.68,ratio)*(1-smooth(.74,.88,ratio))*
+      const blade=blades?smooth(.51,.68,ratio)*(1-smooth(.74,.88,ratio))*
         smooth(.15,.64,y)*smooth(.05,.57,abs(x)):0;
-      const pull=blades?(.003+.014*(x<0?sim.pullR:sim.pullL))*neck*(1-smooth(1.,1.17,ratio)):0;
-      const y0=(ry+blade)*y-.007*split+.015*inner+.024*tuck+flank*smooth(-.12,-.92,y);
+      const pull=neck*(1-smooth(1.,1.17,ratio));
+      const dy=-.007*split+.015*inner+.024*tuck+flank*smooth(-.12,-.92,y);
       const backFace=hip*(1-smooth(.07,.195,ratio));
       const cleft=.014*split*(1-smooth(.06,.24,ratio))*(1-smooth(.06,.62,y));
-      const idx=skinCount++,o=idx*skinStride;
-      for(let m=0;m<3;m++){
-        skinData[o+m]=center[m]+(rx+blade+pull)*x*X[m]+y0*Y[m]+cleft*Z[m];
-        skinData[o+3+m]=x*X[m]+y*Y[m];
-        skinData[o+6+m]=Z[m];
-      }
+      const idx=skinCount+k,o=idx*skinStride;
+      bindShape.set([x,y,0,dy,cleft,blade,pull,0,0,ringCount],idx*bindStride);
       const bib=trunk?smooth(.65,.78,ratio+.021*sin(9*theta))*smooth(.16-.28*neck,-.52-.18*neck,y):0;
       // Paired cream fans rise towards the tail base and wrap around
       // the thigh, with a warmer fringe at the edge of the saddle.
@@ -3597,16 +3774,15 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings
         tip*(.004*smooth(-.24,.02,ratio)-.003*smooth(-.17,-.30,ratio)):
         front?.006:.0045+.009*skirt+.005*feather;
       // The GPU resolves the brush direction in this moving frame.
-      for(let m=0;m<3;m++)skinData[o+15+m]=X[m];
       skinData[o+18]=face?5:trunk?1:breeches?3:paint?4:0;
-      if(!skinBuilt){
+      {
         anatomy.set([x,y,ratio,side],idx*4);
         skinLinks.set([idx+(k?-1:columns-1),idx+(k===columns-1?1-columns:1),
           idx-(j?columns:0),idx+(j<rows?columns:0)],idx*4);
       }
       // Immutable follicle map. Warp two overlapping whorls on a closed
       // ring so locks part and rejoin, with no seam around the spine.
-      if(!skinBuilt){
+      {
         const hash=(u,v)=>{
           const h=sin(17.31*((u+columns)%columns)+72.313*v+start)*12137.574;
           return h-floor(h)-.5;
@@ -3629,26 +3805,12 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings
       skinData[o+10]=mix(.437-back*.75,.946,light)*occlusion;
       skinData[o+11]=mix(.174-back*.48,.827,light)*occlusion;
       skinData[o+12]=length;
-      if(paint)paint(o,h,rx*x,ry*y,x,y);
+      if(paint)paint(o,h,rx*x,ry*y,x,y,idx*bindStride);
       skinData[o+13]=u*columns;skinData[o+14]=j;
-      if(!skinBuilt&&j){
+      if(j){
         const next=k===columns-1?idx-columns+1:idx+1;
         skinIndex.push(idx-columns,next-columns,idx,idx,next-columns,next);
       }
-    }
-  }
-  // Differentiate the deformed surface so that light follows the muscle ridge.
-  for(let j=0;j<=rows;j++)for(let k=0;k<columns;k++){
-    const idx=start+j*columns+k,o=idx*skinStride;
-    const a=(idx+(k===0?columns-1:-1))*skinStride,b=(idx+(k===columns-1?1-columns:1))*skinStride;
-    const c=j?o-columns*skinStride:o,d=j<rows?o+columns*skinStride:o;
-    const ax=skinData[b]-skinData[a],ay=skinData[b+1]-skinData[a+1],az=skinData[b+2]-skinData[a+2];
-    const bx=skinData[d]-skinData[c],by=skinData[d+1]-skinData[c+1],bz=skinData[d+2]-skinData[c+2];
-    const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
-    const len=hypot(nx,ny,nz);
-    if(len>.0000001){
-      const s=(nx*skinData[o+3]+ny*skinData[o+4]+nz*skinData[o+5]<0?-1:1)/len;
-      skinData[o+3]=nx*s;skinData[o+4]=ny*s;skinData[o+5]=nz*s;
     }
   }
 }
@@ -3660,7 +3822,6 @@ function coat(o,r,g,b,length){
 function skullCoat(head){
   // The stop is where the forehead flattens into the narrowing muzzle.
   // Each row is distance forward, lower edge, crown and half-width.
-  const smile=sim.breath.gape;
   const skull=[
     [-.088,-.011,.004,.006],[-.074,-.04,.041,.046],
     [-.046,-.064,.068,.073],[-.014,-.071,.069,.083],
@@ -3669,14 +3830,12 @@ function skullCoat(head){
     [.087,-.043,.009,.032],[.102,-.042,.004,.027],
     [.114,-.035,-.003,.017],[.119,-.019,-.012,.004]];
   loft(skull.map(([z,lo,hi,r])=>[head.at([0,(lo+hi)/2,z]),r,(hi-lo)/2,head]),true,52,4,false,0,
-    (o,h,x,y,u,v)=>{
+    (o,h,x,y,u,v,k)=>{
       if(h<5&&v>0){
-        const k=u<0?'R':'L';
-        const tension=sim['pin'+k]*(1-smooth(1.3,3.4,h))+sim['draw'+k]*smooth(2.4,3.6,h);
         const temple=smooth(.3,.65,abs(u))*smooth(.18,.44,v)*(1-smooth(3.6,5,h));
-        for(let m=0;m<3;m++){
-          skinData[o+m]+=temple*(.008*u*tension*head.B[0][m]+.007*sim['prick'+k]*head.B[1][m]);
-        }
+        bindShape[k+5]=.008*u*temple*(1-smooth(1.3,3.4,h));
+        bindShape[k+6]=.008*u*temple*smooth(2.4,3.6,h);
+        bindShape[k+7]=.007*temple;
       }
       const X=abs(x),j=min(floor(h),skull.length-2);
       const Y=y+.5*mix(skull[j][1]+skull[j][2],skull[j+1][1]+skull[j+1][2],h-j);
@@ -3684,11 +3843,9 @@ function skullCoat(head){
       const brow=exp(-(((X-.038)/.021)**2+((Y-.037)/.015)**2+((h-5)/1.33)**2));
       const cheek=exp(-(((Y+.017)/.024)**2+((h-4.5)/1.45)**2))*smooth(.03,.06,X);
       const muzzle=exp(-(((h-8.3)/1.33)**2+((Y+.023)/.015)**2));
-      for(let m=0;m<3;m++){
-        skinData[o+m]+=(.006*brow-.0016*socket+.004*cheek)*head.B[2][m]+
-          (.003+.003*smile)*cheek*head.B[1][m]+
-          (.008*cheek+.004*muzzle)*u*head.B[0][m];
-      }
+      bindShape[k+2]=(.008*cheek+.004*muzzle)*u;
+      bindShape[k+3]=bindShape[k+8]=.003*cheek;
+      bindShape[k+4]=.006*brow-.0016*socket+.004*cheek;
       // The narrow white point stops between the eyes. It widens
       // across the nose and merges with the pale chin under the cheeks.
       const w=.0012*sin(415*x+2*h)+.001*cos(5*h);
@@ -3706,7 +3863,7 @@ function skullCoat(head){
     },0,true);
 }
 function pinna(ear){
-  const {root,fold,end,pin,tip,s}=ear;
+  const {root,fold,end,pin,s}=ear;
   const rings=[
     [root.at([0,-.02,0]),.029,.014,root],
     [root.at([0,.008,0]),.037+.005*pin,.014,root],
@@ -3715,27 +3872,25 @@ function pinna(ear){
     [end.at([0,-.019,-.002]),.022,.007,end],
     [end.at([0,-.005,-.001]),.014,.005,end],
     [end.at([0,.002,0]),.003,.002,end]];
-  loft(rings,false,32,3,false,0,(o,h,x,z,u,v)=>{
+  loft(rings,false,32,3,false,0,(o,h,x,z,u,v,k)=>{
     const bowl=smooth(.4,2,h)*(1-smooth(4,6,h));
     const hollow=bowl*(1-u*u);
     const y=clamp(h/6);
-    for(let a=0;a<3;a++){
-      const curl=.013*hollow+.003*tip*y*y-.004*bowl*s*u;
-      skinData[o+a]-=fold.B[2][a]*curl;
-    }
+    bindShape[k+4]=-.013*hollow+.004*bowl*s*u;
+    bindShape[k+5]=-.003*y*y;
     const inside=smooth(.2,.62,v)*smooth(.8,1.7,h)*(1-smooth(4.9,5.8,h));
     const depth=.78+.28*y-.21*hollow;
     const tuft=smooth(.18,.9,v)*smooth(.32,.57,abs(u))*(1-smooth(2.1,3.3,h));
     const rim=.15*smooth(.68,.94,abs(u));
     coat(o,mix(.765+rim,.972*depth,inside)+tuft*.15,mix(.438+rim,.70*depth,inside)+tuft*.33,
       mix(.214+rim,.599*depth,inside)+tuft*.34,.002+.006*tuft+.003*(1-y)**3);
-  });
+  },0,false,null,ear);
 }
 
 function corgi(){
   const d=sim,t=clock,w=d.phase*TAU;
   const rig=skeleton(d,feet);
-  skinCount=0;muscles(rig);
+  ringCount=skinCount=0;muscles(rig);
   for(const {paw,toeAngle,front,s} of rig.limbs){
     const foot=frame(paw,rotate(identity,d.pitch*.58+toeAngle,d.yaw));
     // Rounded metacarpals flatten into four toes at ground contact.
@@ -3743,7 +3898,7 @@ function corgi(){
       [.004,-.004,.023,.023],[.019,-.009,.025,.019],
       [.034,-.013,.022,.014],[.044,-.015,.015,.01],[.048,-.014,.004,.004]];
     loft(pawRings.map(([z,y,x,r])=>[foot.at([0,y,z]),x,r,foot]),true,24,2,false,0,
-      (o,h,x,y,u,v)=>{
+      (o,h,x,y,u,v,k)=>{
         const toes=smooth(2.6,4.4,h);
         // Same moving skin on the top and sole. Shallow relief under the
         // weight-bearing area, with short cream fur down between the pads.
@@ -3752,7 +3907,8 @@ function corgi(){
         const palm=1-smooth(.44,1,(u/.64)**2+((h-2.12)/1.16)**2);
         const digits=smooth(3.03,3.71,h)*(1-smooth(4.4,4.96,h))*(1-gap);
         const cushion=sole*max(palm,digits);
-        for(let a=0;a<3;a++)skinData[o+a]-=(gap*.002+.0011*cushion)*foot.B[1][a]+gap*.003*foot.B[2][a];
+        bindShape[k+3]=-gap*.002-.0011*cushion;
+        bindShape[k+4]=-gap*.003;
         const shade=.99-.16*gap+.046*v-.042*toes;
         coat(o,shade,shade*.941,shade*.849,.003-.00245*cushion);
         skinData[o+18]=6+(front?0:2)+(s>0?1:0);
@@ -3836,6 +3992,26 @@ function meshData(data,indices){
   const v=new Float32Array(data),i=new Uint32Array(indices);
   return {v:buffer('vertices',v.byteLength,bufUsage.VERTEX,v),
     i:buffer('indices',i.byteLength,bufUsage.INDEX,i),count:i.length};
+}
+// Keep the original grid coordinates and diagonals. Contiguous index
+// spans let one draw skip both invisible ends of a row of terrain tiles.
+function tiledSurface(cols,rows,shape){
+  const v=[],ix=[],strips=[],step=16;
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++)v.push(...shape(i,j));
+  for(let z=0;z<rows;z+=step){
+    const tiles=[];
+    for(let x=0;x<cols;x+=step){
+      const first=ix.length,x1=min(cols,x+step),z1=min(rows,z+step);
+      for(let j=z;j<z1;j++)for(let i=x;i<x1;i++){
+        const k=j*(cols+1)+i;
+        ix.push(k,k+cols+1,k+cols+2,k,k+cols+2,k+1);
+      }
+      const [a,b]=shape(x,z),[c,d]=shape(x1,z1);
+      tiles.push({first,end:ix.length,x:(a+c)*.5,z:(b+d)*.5,rx:abs(a-c)*.5,rz:abs(b-d)*.5});
+    }
+    strips.push(tiles);
+  }
+  return {...meshData(v,ix),strips};
 }
 function surface(cols,rows,shape){
   const v=[],ix=[];
@@ -3956,22 +4132,26 @@ async function init(){
   r.params=buffer('step',176,UNIFORM);
   r.pulses=s('stamps',packets.byteLength);
   r.forces=s('sand impulses',512*512*16);
+  r.busy=[0,1].map(()=>s('active sand blocks',64*64*4));
+  r.solve=s('sand blocks to simulate',64*64*4);
   r.sand=[0,1].map(()=>s('sand',512*512*16));r.track=fieldView(512);
   r.hits=s('ripple impulses',256*256*4);
   r.pool=[0,1].map(()=>s('waves',256*256*8));r.rings=fieldView(256);
-  // Four stations per fibre. Share the same moving roots and wind at every LOD.
+  // Three stations per fibre. Share the same moving roots and wind at every LOD.
   const locks=new Uint16Array(Array.from({length:21},(_,n)=>
-    [0,1,2,2,1,3,2,3,4,4,3,5,4,5,6,6,5,7].map(i=>8*n+i)).flat());
+    [0,1,2,2,1,3,2,3,6,6,3,7].map(i=>8*n+i)).flat());
   r.lockIndices=buffer('strand indices',locks.byteLength,bufUsage.INDEX,locks);
   r.drops=s('airborne',dotSlots*48);
   r.dots=buffer('spray',dotSlots*48,VERTEX|STORAGE|COPY_SRC);
   r.drawDots=buffer('live spray',16,bufUsage.INDIRECT|STORAGE|COPY_SRC,new Uint32Array([4,0,0,0]));
   r.pads=s('sensors',64);
   r.muscle=s('muscle',skinData.byteLength);
+  r.pose=s('muscle frames',ringPose.byteLength);
+  r.shape=s('rest pose',bindShape.byteLength);
   r.links=s('surface neighbours',skinLinks.byteLength);
-  r.motion=s('skin springs',14592*48);
+  r.motion=s('skin springs',maxGuides*48);
   r.skin=buffer('skin',skinData.byteLength,VERTEX|STORAGE|COPY_SRC);
-  r.hair=s('follicles',14592*96);
+  r.hair=s('follicles',maxGuides*96);
   r.anatomy=s('coat regions',anatomy.byteLength);
   for(let i=0;i<3;i++)downloads.push(buffer('contact samples',64,MAP_READ));
   r.view=buffer('camera',208,UNIFORM);
@@ -3986,6 +4166,7 @@ async function init(){
   // Reuse the mirror's depth attachment in a separate low-resolution pass.
   r.immersed=device.createTexture({label:'coat behind swash',size:tile,format:'rgba16float',
     usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
+  r.reflectedView=r.reflected.createView();
   r.immersedView=r.immersed.createView();bytes+=tile[0]*tile[1]*8;
   r.shadow=depthTexture([1024,1024]).createView();bytes+=1024*1024*4;
   const visibility=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT;
@@ -3995,28 +4176,45 @@ async function init(){
       ({binding,visibility:binding===6||binding>=8?GPUShaderStage.VERTEX:visibility,...item}));
   entries.push({binding:12,visibility:GPUShaderStage.FRAGMENT,texture:{}},
     {binding:13,visibility:GPUShaderStage.FRAGMENT,texture:{viewDimension:'3d'}},
-    {binding:14,visibility:GPUShaderStage.FRAGMENT,texture:{}});
+    {binding:14,visibility:GPUShaderStage.FRAGMENT,texture:{}},
+    {binding:15,visibility:GPUShaderStage.FRAGMENT,sampler:{type:'non-filtering'}});
   const group=device.createBindGroupLayout({entries});
   const drawLayout=device.createPipelineLayout({bindGroupLayouts:[group]});
   const sampler=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',
     minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'});
   const grain=grainField();
   await bakeSky(r);
+  const depthSampler=device.createSampler();
+  const emptyDepth=depthTexture([1,1]).createView();
   function drawGroup(view,shadow,reflection=grain,immersed=grain){
     const slots=[{buffer:view},sampler,r.track,shadow,grain,r.rings,{buffer:r.hair},reflection,{buffer:r.skin},{buffer:r.links}];
     const inputs=slots.map((resource,binding)=>({binding,resource}));
-    inputs.push({binding:12,resource:r.sky},{binding:13,resource:r.weather},{binding:14,resource:immersed});
+    inputs.push({binding:12,resource:r.sky},{binding:13,resource:r.weather},{binding:14,resource:immersed},{binding:15,resource:depthSampler});
     return device.createBindGroup({layout:group,entries:inputs});
   }
-  sharedGroup=drawGroup(r.view,r.shadow,r.reflected.createView(),r.immersedView);
+  sharedGroup=drawGroup(r.view,r.shadow,r.reflectedView,r.immersedView);
   r.immersedGroup=drawGroup(r.view,r.shadow);
   r.mirrorGroup=drawGroup(r.mirror,r.shadow);
-  sunGroup=drawGroup(r.light,depthTexture([1,1]).createView());
+  sunGroup=drawGroup(r.light,emptyDepth);
   const gpu=device.createShaderModule({label:'simulation',code:simulation});
   const tasks=[];
+  r.visible=buffer('visible guides',guideBytes*3,VERTEX|STORAGE|COPY_SRC);
+  r.types=s('guide ranges',guideBytes);
+  r.masks=s('visibility bits',guideBytes/8);
+  r.drawFur=buffer('strand draws',60,bufUsage.INDIRECT|STORAGE|COPY_SRC);
+  const lists=device.createShaderModule({label:'guide culling',code:visibleCoat});
+  for(const [entryPoint,bindings] of [['classify',[0,1,2,3,4]],['compact',[4,5,6]]]){
+    tasks.push(device.createComputePipelineAsync({label:entryPoint,layout:'auto',compute:{module:lists,entryPoint}}).then(p=>{
+      kernels[entryPoint]=p;
+      const slots=[r.view,r.mirrorDepth,r.skin,r.types,r.masks,r.visible,r.drawFur];
+      const entries=bindings.map(binding=>({binding,resource:binding===1?slots[1]:{buffer:slots[binding]}}));
+      groups[entryPoint]=device.createBindGroup({layout:p.getBindGroupLayout(0),entries});
+    }));
+  }
   const slots={
-    stamp:[0,1,2,6],erode:[0,2,3,4,5],wave:[0,6,7,8,9],feel:[0,3,12],
-    drape:[0,15,17,18],formSkin:[0,17,18,19,20],
+    stamp:[0,1,2,6,25],schedule:[0,25,26,27],erode:[0,23,3,4,5,26,27],
+    wave:[0,24,7,8,9],feel:[0,3,12],
+    pose:[0,17,21,22],drape:[0,15,17,18,19],formSkin:[0,17,18,19,20],
     emit:[0,1,10],moveDrops:[0,3,10,11,16],comb:[0,13,14,15]
   };
   for(const [entryPoint,used] of Object.entries(slots)){
@@ -4025,7 +4223,8 @@ async function init(){
         kernels[entryPoint]=p;
         groups[entryPoint]=[0,1].map(i=>{
           const all=[r.params,r.pulses,r.forces,r.sand[i],r.sand[1-i],r.track,r.hits,r.pool[i],r.pool[1-i],
-            r.rings,r.drops,r.dots,r.pads,r.skin,r.hair,r.anatomy,r.drawDots,r.muscle,r.motion,r.links,r.skin];
+            r.rings,r.drops,r.dots,r.pads,r.skin,r.hair,r.anatomy,r.drawDots,r.muscle,r.motion,r.links,r.skin,r.pose,r.shape,r.forces,r.hits,
+            r.busy[i],r.busy[1-i],r.solve];
           const entries=used.map(binding=>({binding,resource:[5,9].includes(binding)?all[binding]:{buffer:all[binding]}}));
           return device.createBindGroup({layout:p.getBindGroupLayout(0),entries});
         });
@@ -4033,7 +4232,7 @@ async function init(){
   }
   const coat=[3,3,3,4,2,4,3],grid=[layout([2])];
   const layouts={sky:[],land:grid,sea:grid,actor:[layout([3]),layout([3,3,3,3,4],true,1)],
-    skin:[layout(coat)],locks:[layout(coat,true)],spray:[layout([3,4,1,4],true)]};
+    skin:[layout(coat)],locks:[{arrayStride:4,stepMode:'instance',attributes:[{format:'uint32',shaderLocation:0,offset:0}]}],spray:[layout([3,4,1,4],true)]};
   for(const [key,buffers] of Object.entries(layouts)){
     const module=device.createShaderModule({label:key,code:shared+'\n'+materials[key]});
     const fur=key==='skin'||key==='locks';
@@ -4045,7 +4244,7 @@ async function init(){
       {format:'r8unorm',writeMask:0};
     const fragment={module,entryPoint:fur?'coatFS':'fs',targets:[{format:'rgba16float',blend},mask]};
     const options={layout:drawLayout,vertex:{module,entryPoint:'vs',buffers},
-      primitive:{cullMode:key==='actor'?'back':'none',topology:key==='spray'?'triangle-strip':'triangle-list'},
+      primitive:{cullMode:key==='actor'||key==='land'?'back':key==='sea'?'front':'none',topology:key==='spray'?'triangle-strip':'triangle-list'},
       depthStencil:{depthWriteEnabled:key!=='spray'&&key!=='locks',depthCompare:'less-equal',format:'depth24plus'}};
     tasks.push(device.createRenderPipelineAsync({...options,label:key,fragment}).then(p=>pipes[key]=p));
     if(key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:'outer coat',
@@ -4064,8 +4263,8 @@ async function init(){
     vertex:{module:optics,entryPoint:'opticsVS'},
     fragment:{module:optics,entryPoint:'opticsFS',targets:[{format}]}}).then(p=>pipes.optics=p));
   const warp=i=>.012*i+Math.sign(i)*pow(max(0,abs(i)-65)/125,4)*118.2;
-  r.dunes=surface(380,380,(i,j)=>[warp(i-190),warp(j-190)]);
-  r.farDunes=surface(260,260,(i,j)=>[warp((i-130)*1.46),warp((j-130)*1.46)]);
+  r.dunes=tiledSurface(380,380,(i,j)=>[warp(i-190),warp(j-190)]);
+  r.farDunes=tiledSurface(260,260,(i,j)=>[warp((i-130)*1.46),warp((j-130)*1.46)]);
   r.surf=surface(212,370,(i,j)=>{
     const x=i/212,z=(j-185)/185;
     return [2.4-9.12*x-131*x**4,z*10.6+132*z**5];
@@ -4163,19 +4362,25 @@ function scene(){
   }
   renderFrame(d.x<24||front[0]<.65);
 }
+let hasWake=false;
 function computeFrame(encoder,r,d){
   const elapsed=clamp(clock-previousTime,0,.1);
   const iterations=clamp(round(elapsed*60),1,6);
   const center=[round(d.x/cell),round(d.z/cell)];
-  if(resetFields||clock-previousTime>.7){
-    for(const b of [...r.sand,...r.pool,r.forces,r.hits,r.hair,r.motion,r.drops])encoder.clearBuffer(b);
+  const clear=resetFields||clock-previousTime>.7;
+  if(clear){
+    hasWake=false;
+    for(const b of [...r.sand,...r.pool,...r.busy,r.forces,r.hits,r.hair,r.motion,r.drops])encoder.clearBuffer(b);
     previousCell=center;resetFields=false;
   }
   const data=new Float32Array([d.x,d.y,d.z,clock,d.vx,d.vz,sin(d.yaw),cos(d.yaw),
     d.terrainRoll,d.grade,d.drift,d.climb,d.slide,d.surf,d.crossing,d.speed,
     elapsed,elapsed/iterations,packetCount,skinCount,d.airflow,d.heave,d.accel,TAU*d.phase,
-    ...feet.flatMap(f=>[f.x,f.z,f.load,f.flex]),...previousCell,d.soak,0]);
+    ...feet.flatMap(f=>[f.x,f.z,f.load,f.flex]),...previousCell,d.soak,Number(clear)]);
   const count=packetCount;
+  // Both wave buffers start at zero. Before the first splash, one
+  // dispatch on reset suffices to clear the visible wake texture.
+  for(let k=0;!hasWake&&k<count;k++)hasWake=packets[k*16+3]===2;
   device.queue.writeBuffer(r.params,0,data);
   if(count)device.queue.writeBuffer(r.pulses,0,packets,0,count*16);
   packetCount=queuedDots=0;previousTime=clock;previousCell=center;
@@ -4188,16 +4393,18 @@ function computeFrame(encoder,r,d){
   };
   if(count){run('stamp',3,3,count);run('emit',4,count)}
   for(let j=0;j<iterations;j++){
-    run('erode',64,64);run('wave',32,32);sideIndex=1-sideIndex;
+    run('schedule',8,8);run('erode',64,64);
+    if(hasWake||(clear&&j===0))run('wave',32,32);
+    sideIndex=1-sideIndex;
   }
   run('moveDrops',dotSlots/64);run('feel',1);
   const count64=Math.ceil(skinCount/64);
-  run('drape',count64);run('formSkin',count64);run('comb',count64);
+  run('pose',count64);run('drape',count64);run('formSkin',count64);run('comb',count64);
   pass.end();
 }
 function renderFrame(seeOcean){
   const r=resources,d=sim,q=device.queue;
-  const layers=[3,5,7][quality];
+  const layers=[3,4,5][quality];
   const film=1-smooth(2.52,3.24,d.x-shore(d.z));
   const immersion=seeOcean?1-smooth(1.13,1.52,d.x-shore(d.z)):0;
   const data=new Float32Array([...camera,clock,...focus,d.speed,
@@ -4206,6 +4413,8 @@ function renderFrame(seeOcean){
     0,layers,film,immersion,
     ...feet.flatMap(f=>[f.x,f.z,max(0,f.raise||0),clamp(f.load)])]);
   q.writeBuffer(r.view,0,data);
+  const back=cos(cameraYaw(d)-d.yaw),extra=round([2,5,8][quality]*smooth(-.08,.57,back));
+  q.writeBuffer(r.drawFur,0,new Uint32Array([12*[2,3,5][quality],0,0,0,0,12*extra,0,60,0,0,24*extra,0,60,0,0]));
   if(film>.001){
     // Reflect the eye and all three axes in the local beach tangent.
     // Its normal includes the curvature of the receding shoreline.
@@ -4223,8 +4432,14 @@ function renderFrame(seeOcean){
   new Uint32Array(data.buffer)[32]=1;q.writeBuffer(r.light,0,data);
   q.writeBuffer(r.parts,0,new Float32Array(smoothParts));
   if(visibleScenery.length)q.writeBuffer(r.objects,0,new Float32Array(visibleScenery));
-  q.writeBuffer(r.muscle,0,skinData,0,skinCount*skinStride);
+  q.writeBuffer(r.pose,0,ringPose,0,ringCount*28);
   if(!skinBuilt){
+    const type=new Uint32Array(maxGuides);
+    for(const {start,count} of coatPatches)type.fill(1,start,start+count);
+    for(const {start,count,thigh} of featherRanges)type.fill(thigh?3:2,start,start+count);
+    q.writeBuffer(r.types,0,type);
+    q.writeBuffer(r.shape,0,bindShape);
+    q.writeBuffer(r.muscle,0,skinData,0,skinCount*skinStride);
     q.writeBuffer(r.anatomy,0,anatomy);
     q.writeBuffer(r.links,0,skinLinks);
     const indices=new Uint32Array(skinIndex);
@@ -4255,19 +4470,18 @@ function renderFrame(seeOcean){
     if(!shadow){
       pass.setPipeline(pipes.outer);
       pass.drawIndexed(skinIndex.length,layers+1-cap,0,0,cap);
-      pass.setPipeline(pipes.locks);pass.setVertexBuffer(0,r.skin);
+      pass.setPipeline(pipes.locks);
       pass.setIndexBuffer(r.lockIndices,'uint16');
-      for(const {start,count} of coatPatches)
-        pass.drawIndexed(18*[2,3,5][quality],count,0,0,start);
-      const back=cos(cameraYaw(d)-d.yaw),extra=round([2,5,8][quality]*smooth(-.08,.57,back));
-      if(extra>0)for(const {start,count,thigh} of featherRanges)
-        pass.drawIndexed(18*extra*(thigh?2:1),count,90,0,start);
+      for(let type=0;type<(extra?3:1);type++){
+        pass.setVertexBuffer(0,r.visible,type*guideBytes,guideBytes);
+        pass.drawIndexedIndirect(r.drawFur,type*20);
+      }
     }
   }
   pass.setBindGroup(0,sunGroup);
   mesh(pipes.actorDepth,r.detail[0],r.parts,smoothParts.length/16);coat(true);pass.end();
   if(film>.001){
-    pass=encoder.beginRenderPass(passOptions(r.mirrorDepth,[{view:r.reflected.createView(),
+    pass=encoder.beginRenderPass(passOptions(r.mirrorDepth,[{view:r.reflectedView,
       loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:0}}]));
     pass.setBindGroup(0,r.mirrorGroup);
     pass.setPipeline(pipes.mirrorSkin);pass.setVertexBuffer(0,r.skin);
@@ -4283,16 +4497,46 @@ function renderFrame(seeOcean){
     pass.setIndexBuffer(r.index,'uint32');pass.drawIndexed(skinIndex.length,1,0,0,round(.30*layers));
     pass.end();
   }
+  // Reuse the small reflection depth buffer to reject hidden hair roots.
+  pass=encoder.beginRenderPass(passOptions(r.mirrorDepth,[]));
+  pass.setBindGroup(0,sharedGroup);coat(true);pass.end();
+  const vis=encoder.beginComputePass();
+  for(const key of ['classify','compact']){
+    vis.setPipeline(kernels[key]);vis.setBindGroup(0,groups[key]);vis.dispatchWorkgroups(maxGuides/64);
+  }
+  vis.end();
   const color={view:r.plateView,loadOp:'clear',storeOp:'store',
     clearValue:{r:.6,g:.73,b:.86,a:1}};
   const coverage={view:r.maskView,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]};
   pass=encoder.beginRenderPass(passOptions(depthView,[color,coverage]));
   pass.setBindGroup(0,sharedGroup);
-  pass.setPipeline(pipes.sky);pass.draw(3);
-  mesh(pipes.land,quality?r.dunes:r.farDunes);
+  // Project the entire view frustum onto the beach. The most downward
+  // or upward ray fixes the widest azimuth, independent of terrain height.
+  const horiz=hypot(axes[6],axes[8]),cone=horiz-lens[1]*abs(axes[7]);
+  function groundMesh(pipe,grid,dx,dz){
+    if(cone<=.001){mesh(pipe,grid);return;}
+    const u=axes[0],v=axes[2],half=lens[0]/cone;
+    const lx=half*axes[6]/horiz-u,lz=half*axes[8]/horiz-v;
+    const rx=lx+2*u,rz=lz+2*v;
+    pass.setPipeline(pipe);pass.setVertexBuffer(0,grid.v);pass.setIndexBuffer(grid.i,'uint32');
+    dx-=camera[0];dz-=camera[2];
+    for(const row of grid.strips){
+      let first=-1,end=0;
+      for(const t of row){
+        const x=t.x+dx,z=t.z+dz;
+        if(lx*x+lz*z+abs(lx)*t.rx+abs(lz)*t.rz<-.03||
+           rx*x+rz*z+abs(rx)*t.rx+abs(rz)*t.rz<-.03)continue;
+        if(first<0)first=t.first;
+        end=t.end;
+      }
+      if(first>=0)pass.drawIndexed(end-first,1,first);
+    }
+  }
+  groundMesh(pipes.land,quality?r.dunes:r.farDunes,round(d.x/cell)*cell,round(d.z/cell)*cell);
   if(seeOcean)mesh(pipes.sea,r.surf);
   mesh(pipes.actor,r.detail[0],r.objects,visibleScenery.length/16);
   mesh(pipes.actor,r.detail[quality===2?2:1],r.parts,smoothParts.length/16);
+  pass.setPipeline(pipes.sky);pass.draw(3);
   coat(false);
   pass.setPipeline(pipes.spray);pass.setVertexBuffer(0,r.dots);pass.drawIndirect(r.drawDots,0);
   pass.end();
@@ -4340,11 +4584,23 @@ function makeSound(ctx,now){
     for(let j=0;j<n;j++)v[j]*=shape(j/n)*min(1,j/30,(n-1-j)/48);
     return buf;
   }
+  // Only AudioBufferSourceNode is single-use. Keep the short-lived
+  // sources off the graph once their sound has finished, and reuse
+  // the stereo lanes. Don't queue a backlog if the audio clock stalls.
+  const lanes=[],live=ctx instanceof AudioContext;
   function play(buf,volume,pan,time,speed=1){
-    const source=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();
+    let lane=lanes.find(l=>!l.active);
+    if(!lane){
+      if(live&&lanes.length>=24)return;
+      const g=ctx.createGain(),p=ctx.createStereoPanner();
+      g.connect(p).connect(output);lane={g,p,active:false};lanes.push(lane);
+    }
+    const source=ctx.createBufferSource(),{g,p}=lane;
+    lane.active=true;
     source.buffer=buf;source.playbackRate.value=speed;
     g.gain.value=volume;p.pan.value=clamp(pan,-1,1);
-    source.connect(g).connect(p).connect(output);source.start(time);
+    source.onended=()=>{source.disconnect();source.onended=null;lane.active=false;};
+    source.connect(g);source.start(time);
   }
   // Independent noise lengths keep the two sides decorrelated. Gains and
   // spectral motion follow the wave lip, the wind and the sliding pads.
@@ -4358,6 +4614,11 @@ function makeSound(ctx,now){
     source.buffer=buf;source.loop=true;g.gain.value=0;
     source.connect(g).connect(p).connect(output);source.start();
     return (t,level,speed,pan,tau)=>{
+      if(live){
+        // Replace overlapping lookahead after a slow frame or a tab suspension.
+        g.gain.cancelScheduledValues(t);p.pan.cancelScheduledValues(t);
+        source.playbackRate.cancelScheduledValues(t);
+      }
       g.gain.setTargetAtTime(level,t,tau);
       p.pan.setTargetAtTime(clamp(pan,-.95,.95),t,.095);
       source.playbackRate.setTargetAtTime(speed,t,tau);
@@ -4370,7 +4631,10 @@ function makeSound(ctx,now){
   const rasp=bed(2.69,[[730,1.4,.34],[1450,1.22,.54],[2480,1,.51],[5610,1,.59]],.8);
   const silt=bed(1.93,[[211,.72,.61],[604,1.1,.70],[1100,1.25,.34]],.51);
   const air=bed(2.23,[[1640,1.2,.44],[3210,1,.65],[5800,1,.48]],.3);
+  let lastAudio=-1;
   function update(d){
+    if(live&&ctx.currentTime===lastAudio)return;
+    lastAudio=ctx.currentTime;
     const t=now(),a=cameraYaw(d),sea=d.x-shore(d.z);
     const near=1-.84*smooth(1,21,sea);
     const crest=runup(d.z,clock);
@@ -4648,16 +4912,22 @@ function controls(){
   new ResizeObserver(resize).observe(canvas);
   screen.orientation?.addEventListener('change',clearInputs);
 }
-let last=0,budget=0,frameWindow=0,samples=0;
+let last=0,budget=0,frameWindow=0,samples=0,headroom=0;
 function tick(ms){
   if(!ready)return;
   const step=min(.125,(ms-last)*.001);last=ms;
   if(!$('panel').open&&!document.hidden){
-    frameWindow+=step;samples++;
+    // Each live frame owns a pad readback until the GPU completes it.
+    // Under backpressure, continue controls, gait and audio, but do not
+    // queue more obsolete camera frames. Count only submitted frames.
+    const canDraw=downloads.length>0;
+    frameWindow+=step;if(canDraw)samples++;
     if(frameWindow>1.15){
       const fps=samples/frameWindow;
-      const next=fps<34?max(0,quality-1):fps>56?min(2,quality+1):quality;
-      if(next!==quality){quality=next;resize()}
+      // Avoid reallocating all screen targets on alternating fast/slow windows.
+      headroom=fps>56?headroom+1:0;
+      const next=fps<34?max(0,quality-1):headroom>=3?min(2,quality+1):quality;
+      if(next!==quality){quality=next;headroom=0;resize()}
       samples=frameWindow=0;
     }
     budget+=step;
@@ -4665,7 +4935,7 @@ function tick(ms){
     audioLead=0;
     while(budget>=dt){physics();budget-=dt;audioLead+=dt}
     audioLead=0;
-    scene();
+    if(canDraw)scene();
   }
   requestAnimationFrame(tick);
 }
