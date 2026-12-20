@@ -2360,7 +2360,7 @@ struct Output {
   @location(0) attr:vec4f,
   @location(1) light:vec3f,
   @location(2) pointUV:vec2f,
-  @location(3) sandFade:f32,
+  @location(3) proximity:f32,
 }
 
 var<private> point: vec3f;
@@ -2370,10 +2370,21 @@ var<private> attr: vec4f;
 var<private> light: vec3f;
 var<private> pointUV: vec2f;
 
-// Return grain diameter in pixels, sand opacity and specular weight.
-fn airborneGrain(size:f32,depth:f32)->vec3f{
+// Projected width, near-camera fade and specular weight. A splash
+// contains thin streaks and short-lived broken sheets, never large beads.
+fn sprayProfile(kind:f32,size:f32,depth:f32,seed:f32)->vec3f{
   let fade=smoothstep(.31,.68,depth);
-  return vec3f(clamp(size,1.2,2.15),fade,fade*(1.-smoothstep(1.45,2.65,size)));
+  var diameter=clamp(size,1.2,2.15);
+  var flash=1.-smoothstep(1.45,2.65,size);
+  if(kind<-.5){
+    diameter=clamp(size*.44,1.15,1.45+1.24*seed);
+    flash=.45*(1.-smoothstep(4.,14.,size));
+    if(kind< -1.5){diameter=clamp(size,2.,27.);flash=0.;}
+  }
+  if(kind==1.){diameter=clamp(size,2.,94.);}
+  if(kind==2.){diameter=clamp(size,1.4,8.);}
+  if(kind==3.){diameter=clamp(size,3.,24.);}
+  return vec3f(diameter,fade,fade*flash);
 }
 @vertex fn vs(@location(0) in_point:vec3f,
   @location(1) in_details:vec4f,
@@ -2398,45 +2409,41 @@ fn airborneGrain(size:f32,depth:f32)->vec3f{
     glint=lit*(.42+.58*back)*pow(align,54.);
   }
   let size=details.x*view.screen/max(.075,clip.w);
-  // Sand near the lens should disappear before a grain reads as a
-  // luminous disc. Fade after the lifetime curve so it cannot saturate.
-  let grain=airborneGrain(size,clip.w);
-  let sandFade=grain.y;
-  var pointSize=grain.x;
-  if(details.y<-.5){pointSize=clamp(size,1.6,46.);}
-  if(details.y==0.){glint*=grain.z;}
-  if(details.y==1.){pointSize=clamp(size,2.,94.);}
-  if(details.y==2.){pointSize=clamp(size,1.4,8.);}
-  if(details.y==3.){pointSize=clamp(size,3.,24.);}
-  light=vec3f(lit,back,glint);
+  let profile=sprayProfile(details.y,size,clip.w,seed);
+  light=vec3f(lit,back,glint*profile.z);
   attr=vec4f(details.yzw,seed);
-  attr.y*=smoothstep(.065,.36,clip.w)*smoothstep(0.,.12,1.-details.z);
+  attr.y*=smoothstep(0.,.12,1.-details.z);
   let offset=array<vec2f,4>(vec2f(-1,-1),vec2f(1,-1),vec2f(-1,1),vec2f(1,1))[id];
   // Align a spray fan with the projected trajectory. Its width grows
   // after release. Single grains get only a sub-frame streak.
-  var extent=offset*pointSize;
+  var extent=offset*profile.x;
   if(details.y==1.){
     // Wind-stretched wisps. Suppress oversized puffs crossing the dog.
     extent.y*=.51+.24*seed;
     extent.x+=extent.y*(seed-.5)*.67;
     attr.y*=1.-smoothstep(.15,.36,size/view.viewport.y);
   }
-  if(details.y==3.||details.y==0.){
+  if(details.y==3.||details.y<=0.){
     let vel=trajectory.xyz*view.basis;
     let travel=vel.xy-clip.xy*view.lens*(vel.z/max(.075,clip.w));
     let axis=travel*inverseSqrt(.0001+dot(travel,travel));
     if(details.y==3.){
       extent=extent*(.51+.35*trajectory.w)+axis*dot(axis,extent)*.72;
+    }else if(details.y< -1.5){
+      extent=(.29+.22*seed)*extent+axis*dot(axis,extent)*1.23;
+    }else if(details.y<-.5){
+      let streak=min(6.8,length(travel)*.00155*view.screen/max(.075,clip.w));
+      extent+=axis*dot(axis,offset)*streak;
     }else{
       let streak=min(1.9,length(travel)*.00074*view.screen/max(.075,clip.w));
       extent+=axis*dot(axis,offset)*streak;
     }
   }
   // A zero-alpha quad would still overwrite the optical material ID.
-  if(details.y>=0.&&sandFade*attr.y<.001){extent=vec2f(0.);}
+  if(profile.y*attr.y<.001){extent=vec2f(0.);}
   clip+=vec4f(extent*clip.w/view.viewport,0.,0.);
   pointUV=offset*vec2f(.5,-.5)+vec2f(.5);
-  return Output(clip,attr,light,pointUV,sandFade);
+  return Output(clip,attr,light,pointUV,profile.y);
 }
 
 @fragment fn fs(data:Output)->@location(0) vec4f {
@@ -2447,33 +2454,33 @@ fn airborneGrain(size:f32,depth:f32)->vec3f{
   if(r>=1.){discard;}
   var seed=attr.w; var glint=light.z;
   if(attr.x<-.5){
-    var sheet=step(1.5,-attr.x);
-    var bubble=smoothstep(.28,.82,r);
-    let towardSun=vec2f(dot(view.basis[0],sun),-dot(view.basis[1],sun));
-    let highlight=.34*towardSun*inverseSqrt(max(.18,2.-2.*dot(sun,view.basis[2])));
-    var fleck=pow(max(0.,1.-6.*length(q-highlight)),2.);
-    var air=sheet*field(pointUV*.43+vec2f(seed,-seed));
-    var white=mix(vec3f(.54,.73,.87),vec3f(1.,.981,.934),.34+.48*light.x);
-    var alpha=mix(.73+.18*bubble,.51*air,sheet)*(1.-smoothstep(.51,1.,r));
-    let edge=waterFresnel(sqrt(1.-r));
-    return vec4f(linearColor(white*(.89+.16*light.y)+fleck+.36*glint+edge),alpha*smoothstep(0.,.61,attr.y));
+    let white=mix(vec3f(.54,.73,.87),vec3f(1.,.981,.934),.34+.48*light.x);
+    var coverage=(.69+.29*seed)*(1.-smoothstep(.16,1.,r));
+    if(attr.x< -1.5){
+      let foam=textureSampleLevel(grainMap,repeatLinear,q*.121+vec2f(seed,-seed),0.);
+      let lace=smoothstep(.65,.89,foam.r+.24*foam.g+.39*foam.b-.22*r);
+      coverage=.77*lace*(1.-r*r);
+    }
+    let alpha=coverage*smoothstep(0.,.61,attr.y)*data.proximity;
+    if(alpha<.003){discard;}
+    return vec4f(linearColor(white*(1.02+.19*light.y)+.46*glint),alpha);
   }else if(attr.x>.5&&attr.x<1.5){
     let uv=pointUV*.178+vec2f(seed,-seed)+vec2f(.048*attr.y,.013*view.time);
     let cloud=textureSample(grainMap,repeatLinear,uv);
     let wisps=smoothstep(.415,.68,cloud.r+.23*cloud.g-.21*r);
-    let a=wisps*(1.-r)*(.083+.047*light.y)*attr.y*data.sandFade;
+    let a=wisps*(1.-r)*(.083+.047*light.y)*attr.y*data.proximity;
     let tint=mix(vec3f(.492,.375,.276),vec3f(.864,.701,.514),light.x);
     if(a<.002){discard;}
     return vec4f(linearColor(tint),a);
   }else{
     let albedo=mix(vec3f(.43,.291,.19),vec3f(.92,.756,.544),seed)*(1.-.26*attr.z);
-    let fade=smoothstep(0.,.25,attr.y)*data.sandFade;
+    let fade=smoothstep(0.,.25,attr.y)*data.proximity;
     if(attr.x>2.5){
       // One ballistic path for a small spreading fan. Cell centres stay
       // attached to it as it opens, so sparkle does not turn into noise.
       let g=textureSampleLevel(grainMap,repeatLinear,vec2f(seed,-seed)+.038*q,0.);
       let bits=smoothstep(.653,.84,g.b+.13*(g.r-.5)-.117*r);
-      let sparkle=smoothstep(.68,.85,g.a)*light.x*data.sandFade;
+      let sparkle=smoothstep(.68,.85,g.a)*light.x*data.proximity;
       let c=albedo*(.57+.54*light.x+.17*light.y)+vec3f(1.,.82,.55)*sparkle;
       return vec4f(linearColor(c),bits*(1.-r*r)*fade*(.39+.61*attr.y));
     }
