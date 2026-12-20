@@ -4768,11 +4768,45 @@ function makeSound(ctx,now){
   }
   return {update,step,breath,flick};
 }
+// Request media playback only after a gesture. On iOS the default Web
+// Audio session can follow the ringer switch even with a running clock.
+let resumeCheck,stalled=false;
+function playbackSession(enabled){
+  try{
+    if(navigator.audioSession)navigator.audioSession.type=enabled?'playback':'auto';
+  }catch{} // Audio Session is optional.
+}
+function audioStop(){
+  const ctx=audio;
+  clearTimeout(resumeCheck);stalled=false;
+  score=null;audio=null;
+  ctx?.close().catch(()=>{});
+  playbackSession(false);
+}
 function audioStart(){
-  audio=new AudioContext();
-  score=makeSound(audio,()=>audio.currentTime+.009+audioLead);
-  score.update(sim);
-  return audio.resume();
+  if(stalled||audio?.state==='closed')audioStop();
+  if(audio?.state==='running')return;
+  playbackSession(true);
+  try{
+    const ctx=(audio??=new AudioContext());
+    // Resume on the tap, before synthesising the seven ambient buffers.
+    // A blocked resume may stay pending. Watch the clock as well as state.
+    const t=ctx.currentTime;
+    ctx.resume().catch(()=>{}); // The clock check below also handles rejection.
+    if(!score){
+      score=makeSound(ctx,()=>ctx.currentTime+.009+audioLead);
+      score.update(sim);
+    }
+    clearTimeout(resumeCheck);
+    resumeCheck=setTimeout(()=>{
+      if(audio!==ctx||document.hidden)return;
+      stalled=ctx.state==='running'&&ctx.currentTime===t;
+      if(stalled||ctx.state!=='running')say(playing?'画面をタップして音声を再開':'ONをタップして音声を再開');
+    },1100);
+  }catch{
+    audioStop();
+    say('音声を再生できませんでした');
+  }
 }
 function view(){
   sim.view=(sim.view+1)%4;sim.orbit=0;sim.lift=0;
@@ -4783,22 +4817,17 @@ function controls(){
   function choose(enabled){
     on.setAttribute('aria-pressed',String(enabled));
     off.setAttribute('aria-pressed',String(!enabled));
+    if(enabled)audioStart();else audioStop();
   }
   on.onclick=()=>choose(true);
   off.onclick=()=>choose(false);
-  function silence(){
-    score=null;audio?.close();audio=null;
-    say('音声を再生できないため、音声オフで開始します');
-  }
   start.onclick=()=>{
     if(!ready||playing)return;
     // The title overlays the live game. Keep the same pose, clock and camera.
     playing=true;
+    if(on.getAttribute('aria-pressed')==='true')audioStart();
     $('title').hidden=true;
     canvas.inert=false;canvas.focus({preventScroll:true});
-    if(on.getAttribute('aria-pressed')==='true'){
-      try{audioStart().catch(silence)}catch{silence()}
-    }
   };
   function releaseDrag(){
     if(drag?.drive){
@@ -4921,10 +4950,28 @@ function controls(){
       else{drag.second=null;sim.touchSlide=false;}
     }
   };
+  // Safari can leave Web Audio interrupted across a trip to the home
+  // screen. A touch release is a fresh activation even during a swipe.
+  function wakeAudio(){
+    if(audio&&!document.hidden&&(stalled||audio.state!=='running'))audioStart();
+  }
+  canvas.addEventListener('pointerup',wakeAudio);
+  canvas.addEventListener('touchend',wakeAudio,{passive:true});
+  addEventListener('keydown',wakeAudio);
+  addEventListener('pageshow',wakeAudio);
   document.addEventListener('visibilitychange',()=>{
     last=performance.now();budget=0;
-    if(document.hidden)clearInputs();
-    if(audio&&score){if(document.hidden)audio.suspend();else audio.resume()}
+    if(document.hidden){
+      clearInputs();
+      clearTimeout(resumeCheck);
+      if(audio){
+        audio.suspend().catch(()=>{});
+        playbackSession(false);
+      }
+    }else if(audio){
+      playbackSession(true);
+      wakeAudio();
+    }
   });
   addEventListener('resize',resize);
   new ResizeObserver(resize).observe(canvas);
@@ -4966,7 +5013,7 @@ function fail(error){
   if(failed)return;
   clearTimeout(startupLimit);
   $('errorTitle').textContent=ready?'描画を続けられません':'読み込みに失敗しました';
-  failed=true;ready=playing=false;audio?.suspend();
+  failed=true;ready=playing=false;audioStop();
   canvas.inert=true;
   $('title').hidden=$('loading').hidden=true;
   $('message').textContent=error.message||String(error);
