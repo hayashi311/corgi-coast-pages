@@ -6,62 +6,95 @@
 <meta name="theme-color" content="#68c6de">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="コーギーと砂丘">
+<meta name="apple-mobile-web-app-title" content="CORGI">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23155968%22%2F%3E%3Cpath%20fill%3D%22%23ec9842%22%20d%3D%22M12%2029Q4%20-7%2024%2017Q32%2014%2040%2017Q60%20-7%2052%2029Q66%2052%2032%2058Q-2%2052%2012%2029%22%2F%3E%3Cpath%20fill%3D%22%23fff7df%22%20d%3D%22M32%2021Q28%2041%2010%2040Q11%2054%2032%2058Q53%2054%2054%2040Q36%2041%2032%2021%22%2F%3E%3Cpath%20stroke%3D%22%23271c21%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20d%3D%22M20%2033h0m24%200h0M30%2044h4l-2%202Z%22%2F%3E%3C%2Fsvg%3E">
-<title>コーギーと砂丘 ｜ CORGI COAST</title>
+<title>CORGI</title>
 <style>
-:root{color-scheme:light;--ink:#153b46}
+:root{color-scheme:light;--ink:#123646;--paper:#fffaf0;--sun:#ffbc53}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
-body{margin:0;overflow:hidden;-webkit-user-select:none;user-select:none;background:#8dd6ea;color:var(--ink);font:600 14px system-ui,"Hiragino Sans",sans-serif}
-canvas,main{position:fixed;inset:0;width:100%;height:100%;height:100dvh;touch-action:none}
-canvas{cursor:grab}canvas:active{cursor:grabbing}
-main{pointer-events:none;color:white;text-shadow:0 1px 4px #321b10,0 0 9px #321b10cc;font-size:clamp(12px,1.3vw,15px);text-align:center}
-#hint,#notice{position:absolute;inset-inline:0;transition:opacity .28s}
-#hint{bottom:calc(18px + env(safe-area-inset-bottom));line-height:1.7}
-#notice{top:calc(16px + env(safe-area-inset-top));opacity:0}
-dialog{color:inherit;width:min(410px,94vw);max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:20px;border:0;border-radius:22px;background:#fffaf0;line-height:1.55}
-dialog::backdrop{background:#07374855;backdrop-filter:blur(4px)}
-h2{margin:0;font-size:18px}p{margin:8px 0 14px}
-.options{display:grid;grid-template-columns:1fr 1fr;gap:6px}
-button{border:0;border-radius:12px;background:#173b460d;min-height:44px;cursor:pointer;font:inherit;color:inherit}
-button:focus-visible{outline:2px solid #107a90;outline-offset:-2px}
-button:hover{background:#173b461a}
-#close{background:var(--ink);color:white}
-#status{position:fixed;inset:0;background:#e2f5f8;display:grid;place-items:center;padding:20px}
-[hidden],.touchHelp{display:none!important}
-@media(pointer:coarse){.keys{display:none}.touchHelp{display:block!important}}
-@media(max-height:460px){
-  dialog{padding:13px 18px;width:min(560px,94vw);font-size:13px}
-  .options{grid-template-columns:repeat(3,1fr)}
-  #hint{bottom:calc(8px + env(safe-area-inset-bottom))}
+html,body{margin:0;height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
+body{overflow:hidden;-webkit-user-select:none;user-select:none;background:#8dd6ea;color:var(--paper);font:600 15px system-ui,"Hiragino Sans",sans-serif}
+[hidden]{display:none!important}
+canvas,#title,#status{position:fixed;inset:0;width:100%;height:100%;height:100dvh;touch-action:none}
+canvas{cursor:grab;outline:none}canvas:active{cursor:grabbing}
+button{border:0;cursor:pointer;color:inherit;font:inherit;touch-action:manipulation;min-height:44px;padding:0;background:none}
+button:focus-visible{outline:3px solid #ffd083;outline-offset:4px}
+button:active:not(:disabled){transform:scale(.96)}
+#title{background:linear-gradient(90deg,#09243a52,transparent 65%)}
+#menu{position:absolute;top:49%;left:max(27%,calc(env(safe-area-inset-left) + 21%));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
+h1{margin:0;width:min(39vw,76dvh,605px);filter:drop-shadow(0 .033em 0 #12364675) drop-shadow(0 .05em .11em #14304140);font-size:clamp(52px,9vw,140px)}
+.sr{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
+h1 svg{display:block;width:100%;overflow:visible}
+#actions{margin-top:clamp(14px,4.8dvh,44px);display:grid;gap:clamp(10px,2dvh,20px);width:clamp(194px,18vw,260px)}
+#sound{border-radius:99px;display:flex;background:#0c2e41b8;padding:3px;box-shadow:inset 0 0 0 1px #ffffff5e}
+#sound button{display:flex;flex:1;align-items:center;justify-content:center;gap:8px;border-radius:99px;font-size:14px;font-weight:740;letter-spacing:.06em}
+#sound button[aria-pressed=true]{color:var(--ink);background:var(--sun)}
+#sound svg{width:21px;height:21px;fill:currentColor}
+#start,#retry{display:flex;align-items:center;justify-content:center;gap:14px;height:clamp(49px,7.6dvh,70px);background:var(--paper);color:var(--ink);border-radius:90px;font-weight:800;letter-spacing:.14em;padding-left:.14em;font-size:clamp(16px,2.55dvh,22px);box-shadow:0 4px 0 #11354648,0 6px 24px #122f4240;transition:transform .18s,opacity .2s}
+#start:disabled{cursor:default;opacity:.62}
+#start svg{width:1em;height:1em;fill:currentColor}
+@media(hover:hover){#start:enabled:hover,#retry:hover{transform:translateY(-2px)}#sound button[aria-pressed=false]:hover{background:#ffffff1c}}
+@media(max-aspect-ratio:11/10){
+  #title{background:linear-gradient(#102b4840,transparent 38%,transparent 63%,#11294057)}
+  #menu{inset:0;transform:none;justify-content:space-between;padding:calc(5dvh + env(safe-area-inset-top)) 0 calc(6dvh + env(safe-area-inset-bottom))}
+  h1{width:min(78vw,58dvh)}
+  #actions{width:clamp(190px,52vw,255px)}
 }
+@media(max-height:410px){
+  #actions{margin-top:15px;gap:8px;width:182px}
+  h1{width:min(39vw,calc((100dvh - 146px)*2.8))}
+  #start{height:45px}
+}
+@media(min-aspect-ratio:11/10) and (max-aspect-ratio:3/2){h1{width:36vw}}
+@media(max-aspect-ratio:11/10) and (max-height:500px){
+  #menu{padding:3dvh 0 max(3dvh,env(safe-area-inset-bottom))}
+  h1{width:50dvh}
+  #actions{margin:0;gap:5px}
+}
+#status{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:linear-gradient(#82cce3,#d5eff1 58%,#fff1d5);color:var(--ink);padding:20px}
+#status p{margin:16px 0;line-height:1.65;max-width:32em;max-height:45dvh;overflow:auto;overflow-wrap:anywhere}
+#retry{width:180px;font-size:15px;height:48px}
+#loading{display:flex;gap:10px}
+#loading i{width:10px;height:10px;border-radius:50%;background:currentColor;animation:lift 1.15s ease-in-out infinite}
+#loading i:nth-child(2){animation-delay:.13s}
+#loading i:nth-child(3){animation-delay:.26s}
+@keyframes lift{0%,65%,100%{opacity:.4}30%{transform:translateY(-8px);opacity:1}}
+@media(prefers-reduced-motion:reduce){#loading i{animation:none}}
+#notice{position:fixed;inset-inline:0;top:calc(16px + env(safe-area-inset-top));text-align:center;opacity:0;text-shadow:0 1px 4px #321b10,0 0 9px #321b10cc;pointer-events:none}
 </style></head>
 <body>
-<canvas id="world" aria-label="海辺の砂丘を走るコーギー" aria-describedby="hint" aria-keyshortcuts="H" tabindex="0"></canvas>
-<main id="ui">
-<div id="hint">
-<div class="touchHelp">上下で速度調整　左右で方向転換　長押しで設定</div>
-<div class="keys">↑ 走る　← → 方向転換　Enter 停止・再開　H 設定</div>
-</div>
+<canvas id="world" aria-label="海辺の砂丘を走るコーギー。上下で速度、左右で方向を操作" aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight" tabindex="-1" inert></canvas>
 <div id="notice" role="status"></div>
+<main id="title" hidden>
+  <div id="menu">
+    <h1><span class="sr">CORGI</span>
+      <svg viewBox="0 0 527 176" aria-hidden="true">
+        <!-- Draw the five capitals as a single, slightly rising beach sign. -->
+        <g fill="#fffaf1" fill-rule="evenodd" transform="translate(35 35) rotate(-6 230 60) skewX(-9)">
+          <path d="M101 26C105 46 78 51 72 39C68 30 64 27 57 28C33 30 25 99 55 97Q66 97 73 84C81 71 106 79 100 95C94 114 75 126 51 126C-19 126-10 0 56 0Q90 -1 101 26Z"/>
+          <path d="M163 0C239 0 226 126 156 126C80 126 91 0 163 0ZM158 65C148 64 136 77 135 86C134 96 143 96 150 94Q158 91 167 94C184 100 186 86 179 77Q168 64 158 65ZM129 53C129 69 145 72 144 57C143 42 129 38 129 53ZM143 37C141 54 160 60 160 40C160 23 145 22 143 37ZM165 39C161 57 180 55 182 37C184 22 168 24 165 39ZM180 56C176 72 192 69 195 53C197 39 184 42 180 56Z"/>
+          <path d="M222 12Q223 3 233 3H272C327 3 332 63 299 79L319 109Q328 124 309 124H294Q286 124 281 115L265 85H256V114Q256 124 245 124H231Q221 124 221 114ZM256 30V60H267C290 60 292 30 269 30Z"/>
+          <path d="M430 28C433 43 408 51 401 40Q391 23 376 30C353 40 354 96 380 98C393 99 401 92 401 80H386Q379 80 379 72V63Q379 54 388 54H423Q432 54 432 64V77C430 109 408 126 377 126C301 126 312 0 383 0Q417 -1 430 28Z"/>
+          <path d="M446 13Q446 3 456 3H473Q482 3 482 13V114Q482 124 472 124H455Q446 124 446 114Z"/>
+        </g>
+      </svg>
+    </h1>
+    <div id="actions">
+      <div id="sound" role="group" aria-label="音声">
+        <button id="soundOn" aria-label="音声オン" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9H6L12 4V20L6 15H2Z"/><path d="M15 8Q19 12 15 16M18 5Q25 12 18 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>ON</button>
+        <button id="soundOff" aria-label="音声オフ" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9H6L12 4V20L6 15H2Z"/><path d="M16 9L22 15M22 9L16 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>OFF</button>
+      </div>
+      <button id="start" disabled>START<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 4Q5 1 8 3L19 10Q21 11 19 12L8 19Q5 21 5 18Z"/></svg></button>
+    </div>
+  </div>
 </main>
-<dialog id="panel" aria-labelledby="panelTitle"><h2 id="panelTitle">操作と設定</h2>
-<p class="touchHelp">上に滑らせて加速、下に滑らせて減速・停止。左右に動かすと、走行中は曲がり、停止中は前に歩きながら曲がり、離すと止まります。通常より速く走れるのは約2秒です。走行中に指を離すとすぐに通常の速さに戻って直進します。ゆっくり進んでいるときはその速さを保ちます。走行中にもう一本の指を添えると砂を滑ります。停止中は指2本で上に滑らせると空を見上げます。</p>
-<p class="keys">上下にドラッグして速度調整、左右で旋回。ダッシュは約2秒。指やキーを離すと早めに通常の速さへ戻ります。停止中の左右操作で前に歩きながら曲がります。Shift＋ドラッグで見回し、停止中に上へドラッグすると空を見上げます。</p>
-<p class="keys">W / S　加速・減速　　A / D　旋回<br>Enter　停止・再開　　Space　滑る<br>C　視点　　P　おまかせ　　R　最初から</p>
-<div class="options">
-<button id="sound" aria-pressed="false">音　オフ</button>
-<button id="camera">視点切替</button>
-<button id="full" hidden>全画面</button>
-<button id="tour" aria-pressed="false">おまかせ走行</button>
-<button id="reset">最初から</button>
-<button id="close" autofocus>戻る</button>
+<div id="status" role="status">
+  <div id="loading" aria-hidden="true"><i></i><i></i><i></i></div>
+  <strong id="errorTitle" hidden></strong>
+  <p id="message">読み込み中…</p>
+  <button id="retry" hidden>再読み込み</button>
 </div>
-<p id="standaloneHint" hidden>Safariの共有から「ホーム画面に追加」を選び、「Webアプリとして開く」をオンにすると、横向きで画面を広く使えます。</p>
-</dialog>
-<div id="status">砂丘を準備中…</div>
 <script>
 'use strict';
 const $=s=>document.getElementById(s),canvas=$('world');
@@ -76,7 +109,7 @@ const up=[0,1,0],zero=[0,0,0],wrap=a=>atan2(sin(a),cos(a));
 const dt=1/120,keys=new Set();
 let autoRide=false,autoKeys=[];
 let score=null;
-let sim,feet,clock=0,ready=false,noticeUntil=0,steps=0;
+let sim,feet,clock=0,ready=false,playing=false,noticeUntil=0,steps=0;
 const startX=19.65,startZ=6.4,heading=PI+1.035;
 // Private steering guide for the optional continuous ride. Manual
 // play never reads this path. Each bend selects its own steering style.
@@ -263,14 +296,10 @@ function dryOff(d){
     score?.flick(d,Math.sign(d.shakeHead));
   pulse(3,d.x,d.y,d.z,d.shakeAge,1,0,d.shakePower,8,sin(d.pitch));
 }
-function autoOff(){
-  autoRide=false;autoKeys=[];$('tour').setAttribute('aria-pressed',false);
-  $('tour').textContent='おまかせ走行';
-}
+function autoOff(){autoRide=false;autoKeys=[]}
 function tour(){
   if(autoRide){autoOff();run(false);return}
-  reset();run(true);autoRide=true;$('tour').setAttribute('aria-pressed',true);
-  $('tour').textContent='おまかせを終了';
+  reset();run(true);autoRide=true;
   say('おまかせ走行');
 }
 function autoDrive(){
@@ -294,7 +323,7 @@ function autoDrive(){
 const topPace=4.72,cruisePace=2.42,sprintTicks=round(2/dt);
 function reset(){
   autoOff();keys.clear();drag=null;
-  sim={pace:0,sprinting:0,settle:0,touchSteer:0,touchSlide:false,swivel:0,pivot:null,stop:null,edgeTurn:0,terrainPitch:0,terrainRoll:0,gallop:1,cadence:1.45,launch:0,compression:0,airflow:0,heave:0,accel:0,flick:0,haunch:0,hemL:0,hemR:0,x:startX,z:startZ,y:terrain(startX,startZ),vx:0,vz:0,speed:0,yaw:heading,surf:0,grade:0,turn:0,
+  sim={pace:0,brakeTime:0,sprinting:0,settle:0,touchSteer:0,touchSlide:false,swivel:0,pivot:null,stop:null,edgeTurn:0,terrainPitch:0,terrainRoll:0,gallop:1,cadence:1.45,launch:0,compression:0,airflow:0,heave:0,accel:0,flick:0,haunch:0,hemL:0,hemR:0,x:startX,z:startZ,y:terrain(startX,startZ),vx:0,vz:0,speed:0,yaw:heading,surf:0,grade:0,turn:0,
     curve:0,chestShift:0,hipShift:0,foreShift:0,crouch:0,
     bankSide:0,stance:0,lead:0,climb:0,descent:0,crossing:0,drift:0,loss:0,scramble:0,slipAge:2,looseRun:0,
     push:0,loin:0,ribs:0,dip:0,impact:0,baseR:0,baseL:0,foldR:0,foldL:0,
@@ -722,6 +751,10 @@ function physics(){
   const stick=autoRide?steering:clamp(d.touchSteer+key('ArrowLeft')+key('KeyA')-key('ArrowRight')-key('KeyD'),-1,1);
   const slide=Number(d.go&&(d.touchSlide||key('Space')));
   const boost=key('KeyW')||key('ArrowUp'),slow=key('KeyS')||key('ArrowDown');
+  // A brief down arrow settles into a walk. Hold it to plant all four paws.
+  d.brakeTime=d.go&&keys.has('ArrowDown')?d.brakeTime+dt:0;
+  if(d.brakeTime>0)d.pace=min(d.pace,.78);
+  if(d.brakeTime>=.38)run(false);
   const pace=drivePace(d,boost,slow);
   const brake=slow||(d.go&&pace<=1.05);
   const speed0=d.speed,oldX=d.vx,oldZ=d.vz;
@@ -4313,7 +4346,7 @@ function cameraYaw(d,side=leadRatio(d)){
   const rear=Math.sign(delta)*(.36+.24*Math.tanh((abs(delta)-.36)/.24));
   return heading+mix(delta,rear,smooth(0,1,d.chase));
 }
-function scene(){
+function scene(portrait=false){
   const d=sim,side=leadRatio(d),a=cameraYaw(d,side);
   focus=[d.x,d.y+.242+d.bounce*.028,d.z];
   const x=d.x-d.camDist*sin(a),z=d.z-d.camDist*cos(a);
@@ -4333,12 +4366,13 @@ function scene(){
   camera=[x,eyeY,z];
   // Keep pitch independent of the lateral offset, even on narrow screens.
   const aspect=canvas.width/canvas.height;
-  const hy=(.363+.022*d.surf+.18*smooth(0,.65,d.skyPitch))*max(1,mix(1.24,.64,d.chase)/aspect);
+  const tall=portrait&&aspect<=1.1;
+  const hy=portrait?(tall?max(.58,.355/aspect):max(.363,.55/aspect)):(.363+.022*d.surf+.18*smooth(0,.65,d.skyPitch))*max(1,mix(1.24,.64,d.chase)/aspect);
   lens=[hy*aspect,hy];
   // Aim towards the open side of the bend. Normalise by the field of
   // view so the composition also works in a narrow portrait viewport.
-  const offset=d.camDist*side;
-  const lift=(.052+.49*(hy-.363)+.086*d.surf)*d.framing-d.chase*d.lower;
+  const offset=d.camDist*(portrait?(tall?.09*lens[0]:.45*lens[0]):side);
+  const lift=portrait?(tall?-.017:.029):(.052+.49*(hy-.363)+.086*d.surf)*d.framing-d.chase*d.lower;
   const aim=add(focus,[cos(a)*offset,lift,-sin(a)*offset]);
   let front=unit(sub(aim,camera));
   const right=unit(cross(front,up));
@@ -4557,7 +4591,7 @@ function renderFrame(seeOcean){
     fail(Error('GPUから足元の高さを取得できません。ページを再読み込みしてください。'));
   });
 }
-let audio,stage,drag=null,audioLead=0;
+let audio,drag=null,audioLead=0;
 
 // The audio graph has a separate seed, so switching on the sound cannot
 // change the beach. Each band is a noise-driven second-order resonator.
@@ -4735,38 +4769,42 @@ function makeSound(ctx,now){
   return {update,step,breath,flick};
 }
 function audioStart(){
-  if(!audio){
-    audio=new AudioContext();
-    stage=makeSound(audio,()=>audio.currentTime+.009+audioLead);
-  }
-  const enabled=$('sound').getAttribute('aria-pressed')!=='true';
-  $('sound').setAttribute('aria-pressed',enabled);
-  $('sound').textContent=enabled?'音　オン':'音　オフ';
-  score=enabled?stage:null;
-  if(enabled){audio.resume();score.update(sim)}else audio.suspend();
+  audio=new AudioContext();
+  score=makeSound(audio,()=>audio.currentTime+.009+audioLead);
+  score.update(sim);
+  return audio.resume();
 }
 function view(){
   sim.view=(sim.view+1)%4;sim.orbit=0;sim.lift=0;
   say(['ななめ前','追いかける','横から','正面'][sim.view]);
 }
 function controls(){
-  const root=document.documentElement,full=$('full'),panel=$('panel');
-  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
-  full.hidden=standalone||!document.fullscreenEnabled||!root.requestFullscreen;
-  $('standaloneHint').hidden=standalone||!full.hidden||!CSS.supports('-webkit-touch-callout','none');
-  full.onclick=async()=>{
-    panel.close();
-    try{
-      if(document.fullscreenElement)await document.exitFullscreen();
-      else await root.requestFullscreen();
-    }catch{say('この画面では全画面に切り替えられません')}
+  const start=$('start'),on=$('soundOn'),off=$('soundOff');
+  function choose(enabled){
+    on.setAttribute('aria-pressed',String(enabled));
+    off.setAttribute('aria-pressed',String(!enabled));
+    start.disabled=false;
+  }
+  on.onclick=()=>choose(true);
+  off.onclick=()=>choose(false);
+  function silence(){
+    score=null;audio?.close();audio=null;
+    say('音声を再生できないため、音声オフで開始します');
+  }
+  start.onclick=()=>{
+    if(!ready||playing||start.disabled)return;
+    playing=true;
+    // Nothing from the beach portrait, including paw samples in flight,
+    // may affect the first step on the dune.
+    reset();
+    $('title').hidden=true;
+    canvas.inert=false;canvas.focus({preventScroll:true});
+    if(on.getAttribute('aria-pressed')==='true'){
+      try{audioStart().catch(silence)}catch{silence()}
+    }
+    last=performance.now();budget=0;
+    try{physics();scene()}catch(error){fail(error)}
   };
-  document.addEventListener('fullscreenchange',()=>{
-    full.textContent=document.fullscreenElement?'全画面を終了':'全画面';
-    resize();
-  });
-  function dismissHint(){$('hint').style.opacity=0}
-  setTimeout(dismissHint,6500);
   function releaseDrag(){
     if(drag?.drive){
       sim.pace=min(sim.pace,cruisePace);
@@ -4774,7 +4812,6 @@ function controls(){
     }
     sim.touchSteer=0;
     sim.touchSlide=false;
-    clearTimeout(drag?.timer);
     drag=null;
   }
   function clearInputs(){
@@ -4782,24 +4819,9 @@ function controls(){
     sim.swivel=0;
     keys.clear();
   }
-  function options(){
-    dismissHint();clearInputs();
-    if(!panel.open)panel.showModal();
-  }
-  $('sound').onclick=audioStart;
-  $('camera').onclick=()=>{panel.close();view()};
-  $('tour').onclick=()=>{panel.close();tour()};
-  $('close').onclick=()=>panel.close();
-  $('reset').onclick=()=>{panel.close();reset()};
-  panel.onclose=()=>{last=performance.now();budget=0};
   addEventListener('keydown',e=>{
-    if(e.altKey||e.ctrlKey||e.metaKey)return;
+    if(!playing||e.altKey||e.ctrlKey||e.metaKey)return;
     const k=e.code;
-    if(k==='KeyH'&&!e.repeat){
-      if(panel.open)panel.close();else options();
-      return;
-    }
-    if(panel.open)return;
     if(k.startsWith('Arrow')||k==='Space'||k==='Enter')e.preventDefault();
     if(e.repeat)return;
     if(k==='KeyP'){clearInputs();tour()}
@@ -4807,8 +4829,10 @@ function controls(){
     if(k==='KeyR'){clearInputs();reset()}
     if(k==='KeyC')view();
     if(k==='Enter')run(!sim.go);
-    if((k==='KeyW'||k==='ArrowUp')&&!sim.go)run(true);
-    if(k!=='ShiftLeft'&&k!=='ShiftRight')dismissHint();
+    if(k==='KeyW'||k==='ArrowUp'){
+      if(!sim.go)run(true);
+      sim.pace=cruisePace;
+    }
     keys.add(k);
   });
   addEventListener('keyup',e=>{
@@ -4819,20 +4843,19 @@ function controls(){
   addEventListener('blur',clearInputs);
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointerdown=e=>{
-    if(panel.open||e.button!==0)return;
+    if(!playing||e.button!==0)return;
     if(drag){
       // A second finger keeps the running slide. At rest the pair
       // can lift the view without touching the drive or pivot controls.
       if(e.pointerType==='touch'&&drag.touch&&drag.second==null){
         canvas.setPointerCapture(e.pointerId);
-        clearTimeout(drag.timer);
         drag.second=e.pointerId;
         if(sim.go)sim.touchSlide=true;
         else{
           sim.touchSteer=0;sim.swivel=0;
           drag.look={a:drag.y,b:e.clientY,start:drag.y+e.clientY};
         }
-        dismissHint();autoOff();
+        autoOff();
       }
       return;
     }
@@ -4840,7 +4863,6 @@ function controls(){
     drag={id:e.pointerId,x:e.clientX,y:e.clientY,orbit:sim.orbit,lift:sim.lift,moved:false,
       touch:e.pointerType==='touch',drive:!e.shiftKey||e.pointerType==='touch',
       throttleY:e.clientY,pace:sim.pace,offset:0,travel:clamp(canvas.clientHeight*.30,76,120)};
-    if(drag.drive)drag.timer=setTimeout(options,650);
   };
   function driveTouch(x,y){
     const range=drag.travel*.58;
@@ -4885,7 +4907,6 @@ function controls(){
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.moved&&hypot(dx,dy)<(drag.drive?8:5))return;
     if(!drag.moved){
-      clearTimeout(drag.timer);dismissHint();
       if(drag.drive&&autoRide)autoOff();
       drag.moved=true;
     }
@@ -4914,45 +4935,68 @@ function controls(){
   new ResizeObserver(resize).observe(canvas);
   screen.orientation?.addEventListener('change',clearInputs);
 }
+// Stage the waiting dog in the actual surf. Give the lettering room
+// to the left in landscape and above the ears on a tall screen.
+function titleFrame(){
+  Object.assign(sim,{camAngle:-2.55,chase:0,camDist:1.17,camH:.345});
+  scene(true);
+}
 let last=0,budget=0,frameWindow=0,samples=0,headroom=0;
 function tick(ms){
   if(!ready)return;
-  const step=min(.125,(ms-last)*.001);last=ms;
-  if(!$('panel').open&&!document.hidden){
-    // Each live frame owns a pad readback until the GPU completes it.
-    // Under backpressure, continue controls, gait and audio, but do not
-    // queue more obsolete camera frames. Count only submitted frames.
+  requestAnimationFrame(tick);
+  if(document.hidden)return;
+  // Keep the idle portrait alive without paying for full-rate gameplay.
+  if(!playing&&ms-last<32)return;
+  const step=clamp((ms-last)*.001,0,.125);last=ms;
+  try{
     const canDraw=downloads.length>0;
-    frameWindow+=step;if(canDraw)samples++;
-    if(frameWindow>1.15){
-      const fps=samples/frameWindow;
-      // Avoid reallocating all screen targets on alternating fast/slow windows.
-      headroom=fps>56?headroom+1:0;
-      const next=fps<34?max(0,quality-1):headroom>=3?min(2,quality+1):quality;
-      if(next!==quality){quality=next;headroom=0;resize()}
-      samples=frameWindow=0;
+    if(playing){
+      // Do not include the title's frame cap in adaptive resolution.
+      frameWindow+=step;if(canDraw)samples++;
+      if(frameWindow>1.15){
+        const fps=samples/frameWindow;
+        headroom=fps>56?headroom+1:0;
+        const next=fps<34?max(0,quality-1):headroom>=3?min(2,quality+1):quality;
+        if(next!==quality){quality=next;headroom=0;resize()}
+        samples=frameWindow=0;
+      }
     }
     budget+=step;
-    // Spread sub-frame impacts over the audio clock on slower devices.
+    // Under GPU backpressure, continue controls, gait and audio.
     audioLead=0;
     while(budget>=dt){physics();budget-=dt;audioLead+=dt}
     audioLead=0;
-    if(canDraw)scene();
-  }
-  requestAnimationFrame(tick);
+    if(canDraw){if(playing)scene();else titleFrame()}
+  }catch(error){fail(error)}
 }
 let failed=false;
+const startupLimit=setTimeout(()=>fail(Error('準備に時間がかかっています。ページを再読み込みしてください。')),45000);
+$('retry').onclick=()=>location.reload();
 function fail(error){
   if(failed)return;
-  failed=true;ready=false;audio?.suspend();
-  $('status').textContent=error.message||String(error);
-  $('status').hidden=false;console.error(error);
+  clearTimeout(startupLimit);
+  $('errorTitle').textContent=ready?'描画を続けられません':'読み込みに失敗しました';
+  failed=true;ready=playing=false;audio?.suspend();
+  canvas.inert=true;
+  $('title').hidden=$('loading').hidden=true;
+  $('message').textContent=error.message||String(error);
+  $('errorTitle').hidden=$('retry').hidden=$('status').hidden=false;
+  console.error(error);
 }
 (async()=>{
-  reset();await init();controls();physics();scene();
+  reset();await init();
+  if(failed)return;
+  const x=1.68,z=6,yaw=6.7;
+  Object.assign(sim,{x,z,y:terrain(x,z),yaw,follow:yaw,view:3});
+  feet.forEach(f=>f.down=false);feet.forEach(stride);
+  for(let i=0;i<48;i++)physics();
+  titleFrame();
   await device.queue.onSubmittedWorkDone();
   if(failed)return;
-  $('status').hidden=true;ready=true;last=performance.now();requestAnimationFrame(tick);
+  controls();clearTimeout(startupLimit);
+  $('status').hidden=true;$('title').hidden=false;
+  ready=true;last=performance.now();requestAnimationFrame(tick);
 })().catch(fail);
 </script>
 </body>
