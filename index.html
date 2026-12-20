@@ -1092,13 +1092,14 @@ fn finish(input_c:vec3f)->vec3f{var c=input_c;
   return (c-vec3f(.39))*1.037+vec3f(.385+(hash(t)-.5)*.005);
 }`;
 // Isaro SurfaceDetail (113) and FlightLens adapted for a ground camera.
-// Store scene-linear radiance and an exact surface ID in one half-float
-// texture. Positive alpha is foreground coverage, zero is airborne spray.
+// Preserve the background surface ID while blending the coat. The
+// second attachment accumulates opacity. Zero ID is airborne spray.
 // -1..-1.4 sand/film, -2 water, -3 sky, -4 stones, -5 beach grass.
 const opticsCode=shared+`
 @group(0) @binding(8) var plate:texture_2d<f32>;
 @group(0) @binding(9) var ranges:texture_depth_2d;
 @group(0) @binding(10) var linearClamp:sampler;
+@group(0) @binding(11) var coatMask:texture_2d<f32>;
 const luma=vec3f(.2126,.7152,.0722);
 // T-0099 corgi calibration. Per-material RGB shifts and two contrast
 // gains fitted to blocks from matched photographic targets (fit-corgi.py).
@@ -1127,7 +1128,11 @@ fn profile(a:f32,y:f32)->Look{
   let wet=smoothstep(.10,.96,(-a-1.)*2.5);
   return Look(mix(dry.lift,film.lift,wet),mix(dry.bands,film.bands,wet));
 }
-fn readPlate(p:vec2i)->vec4f{return textureLoad(plate,p,0);}
+fn readPlate(p:vec2i)->vec4f{
+  let base=textureLoad(plate,p,0);
+  let weight=textureLoad(coatMask,p,0).r;
+  return vec4f(base.rgb,select(base.a,weight,base.a<0.&&weight>0.));
+}
 fn rawZ(p:vec2i)->f32{return textureLoad(ranges,p,0);}
 fn largest(v:vec4f)->f32{return max(max(v.x,v.y),max(v.z,v.w));}
 // Return the surrounding brightness and how safely it can be used.
@@ -1145,6 +1150,15 @@ fn neighbourhood(p:vec2i,x:vec2i,y:vec2i,center:vec4f,z:f32)->vec2f{
   return vec2f(.25*dot(lum,vec4f(1.)),safe);
 }
 fn adjust(p:vec2i,src:vec4f,c:vec3f,mode:u32)->vec3f{
+  // At a translucent edge blend just the exposure shifts. Never
+  // sharpen across the silhouette or reinterpret uncovered background.
+  if(src.a>0.&&src.a<1.){
+    let bg=textureLoad(plate,p,0).a;
+    let y=sat(dot(luma,c));
+    let coat=select(vec3f(0.),profile(1.,y).lift,(mode&1u)!=0u);
+    let land=select(vec3f(0.),profile(bg,y).lift,bg>= -3.&&(mode&2u)!=0u);
+    return c+4.*y*(1.-y)*mix(land,coat,src.a);
+  }
   let dog=src.a>.999;
   if((!dog&&src.a>=0.)||src.a< -3.||(mode&select(2u,1u,dog))==0u){return c;}
   let y=sat(dot(luma,c));
@@ -1260,6 +1274,11 @@ fn groom(n:vec3f, t:f32, seed:f32)->vec3f{
   return len*t*(n*(rise-droop*t)+comb*(.63+.355*t)+side*((seed-.5)*.16*t)+wind*t*(1.48-.48*t));
 }`;
 const coatLight=`
+struct Layers {@location(0) color:vec4f, @location(1) coverage:f32}
+@fragment fn coatFS(data:Output)->Layers{
+  let x=shadeCoat(data);
+  return Layers(x,x.a);
+}
 // Light reaching a fibre falls off with the amount of fur above it.
 // Thin ends lose pigment, and sun from behind crosses a shorter path
 // through the guard hairs than the dense undercoat.
@@ -1871,6 +1890,7 @@ struct Output {
   @location(6) @interpolate(flat) level:f32,
   @location(7) velvet:f32,
   @location(8) back:f32,
+  @location(9) facing:f32,
   @builtin(position) clip:vec4f,
   @location(0) bundle:vec3f,
   @location(1) pos:vec3f,
@@ -1903,10 +1923,11 @@ ${coatFlow}
   color=pigment.rgb;
   st=cellUV;
   clip=select(project(pos),lightClip(pos),view.depthPass==1u);
-  return Output(shell,1.-smoothstep(.0035,.011,pigment.w)*smoothstep(.04,.11,grain.w),saddle,clip,bundle,pos,norm,color,strand,st);
+  return Output(shell,1.-smoothstep(.0035,.011,pigment.w)*smoothstep(.04,.11,grain.w),saddle,dot(n,normalize(view.eye-center)),clip,bundle,pos,norm,color,strand,st);
 }
 ${coatLight}
-@fragment fn fs(data:Output)->@location(0) vec4f {
+@fragment fn fs(data:Output)->@location(0) vec4f{return shadeCoat(data);}
+fn shadeCoat(data:Output)->vec4f {
   fragCoord=data.clip;
   bundle=data.bundle; pos=data.pos; norm=data.norm; color=data.color; strand=data.strand; st=data.st;
   shell=data.level;
@@ -1931,13 +1952,16 @@ ${coatLight}
   let loss=.655*shell+.095*rim*rim*shell;
   let saddleCover=smoothstep(-.06,.085,.42*bristle+.21*bunch+.37*bundle.x
     -(.11+.57*shell+.21*rim*rim*shell));
-  let cover=select(mix(smoothstep(-.16,.185,density+.048-loss),saddleCover,data.back),1.,shell==0.);
+  let clump=mix(smoothstep(-.16,.185,density+.048-loss),saddleCover,data.back);
+  // Keep the undercoat dense at the skin, feather the outer shells.
+  let edge=smoothstep(-.18,.29,data.facing);
+  let cover=select(clump*mix(1.,edge,smoothstep(.09,.55,shell)),1.,shell==0.);
   if(cover<.048){discard;}
   let h=mix(.77*shell,.38+.17*shell,velvet);
   var rgb=hairLight(n,v,strand,color,h,shade(pos+.0034*n));
   let soft=.99+mix(.096,.049,velvet)*(bunch-.5)+.125*(bristle-.5)+.19*(lock-.5);
   let band=1.01+.15*(bunch-.5)+.085*(bristle-.5)+.16*(bundle.x-.56);
-  rgb*=mix(soft,band,data.back);
+  rgb*=mix(soft,band,data.back)*mix(.84,1.,edge);
   // The innermost surface carries warm, muted skin pigment. Roots
   // start under this layer and emerge through the down.
   if(shell==0.&&view.depthPass==0u&&velvet<.9){
@@ -1964,6 +1988,7 @@ struct Output {
   @location(3) color:vec3f,
   @location(4) strand:vec3f,
   @location(5) st:vec2f,
+  @location(6) facing:f32,
 }
 
 ${coatFlow}
@@ -2028,6 +2053,7 @@ ${coatFlow}
   curve+=pigment.w*curl*t*t*(2.9-2.45*t);
   strand=normalize(strand+curl*t*(5.8-7.35*t));
   let toEye=view.eye-root;
+  let mu=dot(n,normalize(toEye));
   let side=normalize(cross(strand,normalize(toEye))+right*.01);
   // A subpixel ribbon fades across a one-pixel footprint instead of
   // switching between a bright needle and a gap as the camera moves.
@@ -2044,17 +2070,20 @@ ${coatFlow}
   color=pigment.rgb*(.944+.086*rnd+wisps+.115*deviation+.11*(t-.5));
   st=vec2f(edge,t);
   clip=project(pos);
-  return Output(clip,bundle,pos,norm,color,strand,st);
+  return Output(clip,bundle,pos,norm,color,strand,st,mu);
 }
 ${coatLight}
-@fragment fn fs(data:Output)->@location(0) vec4f {
+fn shadeCoat(data:Output)->vec4f {
   fragCoord=data.clip;
   bundle=data.bundle; pos=data.pos; norm=data.norm; color=data.color; strand=data.strand; st=data.st;
   var n=normalize(norm); var v=normalize(view.eye-pos);
   var t=st.y;
   let rgb=hairLight(n,v,strand,color,t,shade(pos+.003*n));
   let coverage=1.-smoothstep(.04,1.,abs(st.x));
-  let cover=coverage*(.65-.52*smoothstep(.54,.999,t))*(1.-.45*smoothstep(.85,2.1,fwidth(st.x)));
+  // A hidden root can project past the flank in a grazing view.
+  // Taper its contribution while still letting the guard hair tip catch light.
+  let facing=smoothstep(-.19-.12*t,.32-.07*t,data.facing);
+  let cover=facing*coverage*(.65-.52*smoothstep(.54,.999,t))*(1.-.45*smoothstep(.85,2.1,fwidth(st.x)));
   return vec4f(linearColor(fog(rgb,length(pos-view.eye))),cover);
 }`,
   spray:`
@@ -3546,9 +3575,13 @@ function resize(){
   r.plate=device.createTexture({label:'linear scene and surface IDs',size:[width,height],
     format:'rgba16float',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_SRC});
   r.plateView=r.plate.createView();
+  r.mask?.destroy();
+  r.mask=device.createTexture({label:'coat coverage',size:[width,height],format:'r8unorm',
+    usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_SRC});
+  r.maskView=r.mask.createView();
   r.opticsGroup=device.createBindGroup({layout:pipes.optics.getBindGroupLayout(0),entries:[
     {binding:0,resource:{buffer:r.view}},{binding:8,resource:r.plateView},
-    {binding:9,resource:depthView},{binding:10,resource:r.lensSampler}
+    {binding:9,resource:depthView},{binding:10,resource:r.lensSampler},{binding:11,resource:r.maskView}
   ]});
 }
 async function init(){
@@ -3637,22 +3670,23 @@ async function init(){
     skin:[layout(coat)],locks:[layout(coat,true)],spray:[layout([3,4,1,4],true)]};
   for(const [key,buffers] of Object.entries(layouts)){
     const module=device.createShaderModule({label:key,code:shared+'\n'+materials[key]});
-    // Retain an opaque base under translucent strands. A silhouette
-    // with no solid coat behind it retains only strand coverage. Spray
-    // always excludes its pixels from detail reconstruction.
+    const fur=key==='skin'||key==='locks';
     const alpha=key==='spray'?{srcFactor:'zero',dstFactor:'zero'}:
-      (key==='skin'||key==='locks')?{operation:'max',srcFactor:'one',dstFactor:'one'}:null;
+      fur?{srcFactor:'zero',dstFactor:'one'}:null;
     const blend=alpha?{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha}:undefined;
+    // Store a + previous * (1-a), including overlapping translucent tips.
+    const mask=fur?{format:'r8unorm',blend:{color:{srcFactor:'one',dstFactor:'one-minus-src'},alpha:{}}}:
+      {format:'r8unorm',writeMask:0};
+    const fragment={module,entryPoint:fur?'coatFS':'fs',targets:[{format:'rgba16float',blend},mask]};
     const options={layout:drawLayout,vertex:{module,entryPoint:'vs',buffers},
       primitive:{cullMode:key==='actor'?'back':'none',topology:key==='spray'?'triangle-strip':'triangle-list'},
       depthStencil:{depthWriteEnabled:key!=='spray'&&key!=='locks',depthCompare:'less-equal',format:'depth24plus'}};
-    tasks.push(device.createRenderPipelineAsync({...options,label:key,fragment:{module,entryPoint:'fs',
-      targets:[{format:'rgba16float',blend}]}}).then(p=>pipes[key]=p));
+    tasks.push(device.createRenderPipelineAsync({...options,label:key,fragment}).then(p=>pipes[key]=p));
     if(key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:'outer coat',
       depthStencil:{...options.depthStencil,depthWriteEnabled:false},
-      fragment:{module,entryPoint:'fs',targets:[{format:'rgba16float',blend}]}}).then(p=>pipes.outer=p));
+      fragment}).then(p=>pipes.outer=p));
     if(key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:'mirror coat',
-      fragment:{module,entryPoint:'fs',targets:[{format,blend}]}}).then(p=>pipes.mirrorSkin=p));
+      fragment:{module,entryPoint:'fs',targets:[{format}]}}).then(p=>pipes.mirrorSkin=p));
     if(key==='actor'||key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:key+'Depth'})
       .then(p=>pipes[key+'Depth']=p));
   }
@@ -3868,7 +3902,8 @@ function renderFrame(seeOcean){
   }
   const color={view:r.plateView,loadOp:'clear',storeOp:'store',
     clearValue:{r:.6,g:.73,b:.86,a:1}};
-  pass=encoder.beginRenderPass(passOptions(depthView,[color]));
+  const coverage={view:r.maskView,loadOp:'clear',storeOp:'store',clearValue:[0,0,0,0]};
+  pass=encoder.beginRenderPass(passOptions(depthView,[color,coverage]));
   pass.setBindGroup(0,sharedGroup);
   pass.setPipeline(pipes.sky);pass.draw(3);
   mesh(pipes.land,quality?r.dunes:r.farDunes);
