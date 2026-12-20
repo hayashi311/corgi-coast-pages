@@ -785,7 +785,9 @@ function physics(){
   }
   const prevX=d.x,prevZ=d.z;
   d.x+=d.vx*dt;d.z+=d.vz*dt;
-  const lo=shore(d.z)-.53;
+  // Start turning 83 cm beyond the local shoreline. Keep the same
+  // 7.5 cm runout for the turn, within the gently sloping shallows.
+  const lo=shore(d.z)-.83;
   // Ease the turn back onto the beach. Adding a hard boundary turn
   // to the player's own input whips the camera around at the waterline.
   let avoid=0;
