@@ -48,8 +48,8 @@ button:hover{background:#173b461a}
 <div id="notice" role="status"></div>
 </main>
 <dialog id="panel" aria-labelledby="panelTitle"><h2 id="panelTitle">操作と設定</h2>
-<p class="touchHelp">上に滑らせて加速、下に滑らせて減速・停止。左右に動かすと、走行中は曲がり、停止中はその場で向きを変えます。指を離すと速度を保って直進します。走行中にもう一本の指を添えると砂を滑ります。</p>
-<p class="keys">上下にドラッグして速度調整、左右で旋回。停止中もその場で向きを変えられます。Shift＋ドラッグで見回します。</p>
+<p class="touchHelp">上に滑らせて加速、下に滑らせて減速・停止。左右に動かすと、走行中は曲がり、停止中はその場で向きを変えます。通常より速く走れるのは約2秒です。指を離すとすぐに通常の速さに戻って直進します。ゆっくり進んでいるときはその速さを保ちます。走行中にもう一本の指を添えると砂を滑ります。</p>
+<p class="keys">上下にドラッグして速度調整、左右で旋回。ダッシュは約2秒。指やキーを離すと早めに通常の速さへ戻ります。停止中もその場で向きを変えられます。Shift＋ドラッグで見回します。</p>
 <p class="keys">W / S　加速・減速　　A / D　旋回<br>Enter　停止・再開　　Space　滑る<br>C　視点　　P　おまかせ　　R　最初から</p>
 <div class="options">
 <button id="sound" aria-pressed="false">音　オフ</button>
@@ -290,10 +290,11 @@ function autoDrive(){
   if(turning||gliding)autoKeys.push('Space');
   return steer;
 }
-const topPace=4.72,cruisePace=3.01;
+// The gallop blend is complete at 2.39 m/s. Keep a small margin on level sand.
+const topPace=4.72,cruisePace=2.42,sprintTicks=round(2/dt);
 function reset(){
   autoOff();keys.clear();drag=null;
-  sim={pace:0,touchSteer:0,touchSlide:false,swivel:0,pivot:null,stop:null,edgeTurn:0,terrainPitch:0,terrainRoll:0,gallop:1,cadence:1.45,launch:0,compression:0,airflow:0,heave:0,accel:0,flick:0,haunch:0,hemL:0,hemR:0,x:startX,z:startZ,y:terrain(startX,startZ),vx:0,vz:0,speed:0,yaw:heading,surf:0,grade:0,turn:0,
+  sim={pace:0,sprinting:0,settle:0,touchSteer:0,touchSlide:false,swivel:0,pivot:null,stop:null,edgeTurn:0,terrainPitch:0,terrainRoll:0,gallop:1,cadence:1.45,launch:0,compression:0,airflow:0,heave:0,accel:0,flick:0,haunch:0,hemL:0,hemR:0,x:startX,z:startZ,y:terrain(startX,startZ),vx:0,vz:0,speed:0,yaw:heading,surf:0,grade:0,turn:0,
     curve:0,chestShift:0,hipShift:0,foreShift:0,crouch:0,
     bankSide:0,stance:0,lead:0,climb:0,descent:0,crossing:0,drift:0,loss:0,scramble:0,slipAge:2,looseRun:0,
     push:0,loin:0,ribs:0,dip:0,impact:0,baseR:0,baseL:0,foldR:0,foldL:0,
@@ -315,6 +316,7 @@ function run(on){
   if(on===d.go)return;
   d.go=on;
   d.pace=on?cruisePace:0;
+  d.sprinting=d.settle=0;
   d.pivot=null;d.swivel=0;
   if(on){
     d.stop=null;d.gallop=1;d.phase=.48;d.launch=1;
@@ -340,7 +342,7 @@ function run(on){
 function lane(f){
   const d=sim,side=-f.side*d.bankSide;
   const brace=max(0,side)*d.stance;
-  return mix(.057*cos(d.terrainRoll),.094+.014*d.crossing,brace)
+  return mix(.057*cos(d.terrainRoll),.094+.014*d.crossing+.006*(1-smooth(2.62,3.28,d.speed)),brace)
     -.009*max(0,-side)*d.stance;
 }
 function stepTarget(f,forward,spread,a=sim.yaw){
@@ -675,6 +677,27 @@ function balanceBody(d){
   const catchLoad=.009*front+.005*hind;
   spring('crouch',.011*abs(d.curve)+.011*abs(b)*steep+.016*d.loss+catchLoad,29,.74);
 }
+// A held key gets a single burst. A pointer may ask for another one
+// after release. A lighter throttle below cruise stays where it was set.
+function drivePace(d,boost,slow){
+  if(!d.go)return 0;
+  // Keep the timed, hands-off tour on its authored path.
+  if(autoRide)return slow?.78:3.01;
+  const request=slow?.78:boost?topPace:d.pace;
+  if(request>cruisePace){
+    if(d.sprinting<sprintTicks){
+      d.sprinting++;d.settle=.44;
+      return request;
+    }
+    if(d.pace>cruisePace){
+      d.pace=cruisePace;
+      if(drag?.drive){drag.pace=cruisePace;drag.spent=true}
+    }
+    return cruisePace;
+  }
+  d.sprinting=0;
+  return request;
+}
 function physics(){
   const d=sim;
   clock+=dt;
@@ -684,7 +707,7 @@ function physics(){
   const stick=autoRide?steering:clamp(d.touchSteer+key('ArrowLeft')+key('KeyA')-key('ArrowRight')-key('KeyD'),-1,1);
   const slide=Number(d.go&&(d.touchSlide||key('Space')));
   const boost=key('KeyW')||key('ArrowUp'),slow=key('KeyS')||key('ArrowDown');
-  const pace=d.go?(slow?.78:boost?topPace:d.pace):0;
+  const pace=drivePace(d,boost,slow);
   const brake=slow||(d.go&&pace<=1.05);
   const speed0=d.speed,oldX=d.vx,oldZ=d.vz;
   if(d.go)spring('turn',stick*(1.78+.62*slide),15);
@@ -731,7 +754,11 @@ function physics(){
     d.vx=b.vx*speed;d.vz=b.vz*speed;
   }else if(d.go){
     const push=((d.push-.24)*.75-.26*d.dip)*drag;
-    const thrust=(drive-s*d.vx-c*d.vz)*traction*(1-.39*drag)+push*6;
+    // Recover over about one stride. Leave lateral slip and gravity intact.
+    const excess=max(0,s*d.vx+c*d.vz-drive);
+    const easeOff=pace<=cruisePace?6.6*smooth(0,.22,d.settle)*(1-d.skid):0;
+    d.settle=max(0,d.settle-dt);
+    const thrust=(drive-s*d.vx-c*d.vz)*traction*(1-.39*drag)+push*6-excess*easeOff;
     const shear=(lateral-c*d.vx+s*d.vz)*traction;
     d.vx+=dt*(s*thrust+c*shear);
     d.vz+=dt*(c*thrust-s*shear);
@@ -1891,6 +1918,7 @@ struct Output {
   @location(7) velvet:f32,
   @location(8) back:f32,
   @location(9) facing:f32,
+  @location(10) sole:vec3f,
   @builtin(position) clip:vec4f,
   @location(0) bundle:vec3f,
   @location(1) pos:vec3f,
@@ -1923,7 +1951,13 @@ ${coatFlow}
   color=pigment.rgb;
   st=cellUV;
   clip=select(project(pos),lightClip(pos),view.depthPass==1u);
-  return Output(shell,1.-smoothstep(.0035,.011,pigment.w)*smoothstep(.04,.11,grain.w),saddle,dot(n,normalize(view.eye-center)),clip,bundle,pos,norm,color,strand,st);
+  // Paw coordinates remain local to the foot as it rolls over the toes.
+  var sole=vec3f(0.);
+  if(in_grain.w>=6.){
+    let a=in_cellUV.x*(6.2831853/24.);
+    sole=vec3f(cos(a),-sin(a),in_grain.w-5.);
+  }
+  return Output(shell,1.-smoothstep(.0035,.011,pigment.w)*smoothstep(.04,.11,grain.w),saddle,dot(n,normalize(view.eye-center)),sole,clip,bundle,pos,norm,color,strand,st);
 }
 ${coatLight}
 @fragment fn fs(data:Output)->@location(0) vec4f{return shadeCoat(data);}
@@ -1967,6 +2001,27 @@ fn shadeCoat(data:Output)->vec4f {
   if(shell==0.&&view.depthPass==0u&&velvet<.9){
     let skinTone=.42*color+.58*vec3f(.61,.38,.29);
     rgb=mix(rgb,skinTone*(.59+.24*max(0.,dot(n,sun))),.68*(1.-velvet));
+  }
+  if(data.sole.y>.24){
+    // Four oval digital pads sit in an arc above the gently lobed palm.
+    // The pale gaps are the underlying short coat, not a painted outline.
+    let u=data.sole.x;let x=abs(u);let row=st.y*.5;
+    let fore=length(vec2f((x-.246)/.196,(row-4.13+.32*(x-.24))/.55));
+    let outer=length(vec2f((x-.699)/.176,(row-3.68+1.13*(x-.69))/.48));
+    let palm=length(vec2f(u/clamp(.55-.20*(row-2.12),.28,.60),(row-2.24+.34*x)/.83))
+      -.095*cos(15.*x)*(1.-smoothstep(1.,2.,row));
+    let uv=vec2f(2.42*u,row);
+    let coord=mat2x2f(.85,.53,-.53,.85)*uv+data.sole.z*vec2f(1.97,4.92);
+    let warp=vec2f(noise(1.93*coord),noise(2.13*coord+3.))-.5;
+    let pores=noise(7.8*coord);
+    let d=min(palm,min(fore,outer))+.086*(pores-.5);
+    let pigmentMix=noise(.89*coord+.56*warp)+.28*noise(2.16*coord)+.074*pores;
+    let pink=smoothstep(.54,.735,pigmentMix);
+    let pad=mix(vec3f(.356,.298,.288),vec3f(.936,.60,.566),pink);
+    let light=.73+.23*sat(.4+.6*dot(n,sun))+.085*pores;
+    let glint=fresnel(.046,sat(dot(n,v)))*.12;
+    let skin=pad*(light-.14*smoothstep(.48,1.,d))+vec3f(glint);
+    rgb=mix(rgb,skin,(1.-smoothstep(.74,1.16,d))*smoothstep(.24,.55,data.sole.y));
   }
   let coat=fog(rgb,length(pos-view.eye));
   if(view.depthPass==2u){return vec4f(finish(coat),cover);}
@@ -2611,7 +2666,8 @@ fn comb(@builtin(global_invocation_id) id:vec3u){
     local=vec3f((.49*u+leg*(.59*flare+.23*hem+.34*feather)+.38*feather*sin(7.7*u+10.3*t+leg))*skirt,
       -.82-.66*smoothstep(.12,.48,t)+.35*hem*feather,-.23-.55*skirt-.22*feather);
     loft=.15+.59*skirt+.23*feather;
-  }else if(region==4){local=vec3f(0.,1.,-.15);}
+  }else if(region>=6){local=vec3f(-.4*u,-.52,.85);}
+  else if(region==4){local=vec3f(0.,1.,-.15);}
   else if(region==5){
     // Fade the short facial coat into the longer nape behind the ears.
     let nape=1.-smoothstep(.15,.39,t);
@@ -2978,7 +3034,10 @@ function torso(d,feet){
     .05*(drive-land),-.85*sway,.62*rock);
   const pivot=lumbar.at([0,.075,0]);
   const sacrum=frame(pivot,rotate(core.B,arch,-1.36*sway,rock+.085*d.shakeHip));
-  let pelvis=sacrum.sub([sway+d.hipShift-sideShift,-.066-.009*drive+.019*d.push-.021*d.climb*drive,-.146+.004*drive+.011*d.climb*drive],.244*flex-.066*power);
+  // On slow climbs the reduced suspension removes the natural squat.
+  // Let the hindquarters sit into the next push while the paws stay planted.
+  const squat=.021*d.climb*(1-smooth(1.45,2.28,d.speed));
+  let pelvis=sacrum.sub([sway+d.hipShift-sideShift,-.066-.009*drive+.019*d.push-.021*d.climb*drive-squat,-.146+.004*drive+.011*d.climb*drive],.244*flex-.066*power);
   // Shift the entire pelvis toward the supporting leg at the break of a
   // steep dune. Both hip sockets stay fixed relative to the sacrum.
   for(let pass=0;pass<2;pass++)for(const f of feet){
@@ -3021,7 +3080,7 @@ function skeleton(d,feet){
   // The hind paws still strike in sequence. Let the first heel wait
   // through the extended flight, then let the pair recover separately.
   const bank=smooth(.20,.54,abs(d.terrainRoll))*d.stance;
-  const gallop=d.go?d.gallop*smooth(1.48,2.98,d.speed):0;
+  const gallop=d.go?d.gallop*smooth(1.48,2.39,d.speed):0;
   const drive=gallop*(1-.88*d.slide)*(1-.93*d.surf)*(1-.92*bank);
   const extension=drive*smooth(.19,.34,d.phase)*(1-smooth(.49,.65,d.phase));
   rig.limbs=feet.map(f=>{
@@ -3382,7 +3441,7 @@ function corgi(){
   const d=sim,t=clock,w=d.phase*TAU;
   const rig=skeleton(d,feet);
   skinCount=0;muscles(rig);
-  for(const {paw,toeAngle,flex} of rig.limbs){
+  for(const {paw,toeAngle,front,s} of rig.limbs){
     const foot=frame(paw,rotate(identity,d.pitch*.58+toeAngle,d.yaw));
     // Rounded metacarpals flatten into four toes at ground contact.
     const pawRings=[[-.021,.002,.006,.005],[-.012,-.002,.02,.022],
@@ -3391,17 +3450,18 @@ function corgi(){
     loft(pawRings.map(([z,y,x,r])=>[foot.at([0,y,z]),x,r,foot]),true,24,2,false,0,
       (o,h,x,y,u,v)=>{
         const toes=smooth(2.6,4.4,h);
+        // Same moving skin on the top and sole. Shallow relief under the
+        // weight-bearing area, with short cream fur down between the pads.
+        const sole=smooth(.26,.82,-v);
         const gap=pow(.5+.5*cos(497*x),5)*toes;
-        for(let a=0;a<3;a++)skinData[o+a]-=gap*(.003*foot.B[1][a]+.004*foot.B[2][a]);
-        const shade=.99-.23*gap+.046*v-.042*toes;
-        coat(o,shade,shade*.941,shade*.849,.003);
+        const palm=1-smooth(.44,1,(u/.64)**2+((h-2.12)/1.16)**2);
+        const digits=smooth(3.03,3.71,h)*(1-smooth(4.4,4.96,h))*(1-gap);
+        const cushion=sole*max(palm,digits);
+        for(let a=0;a<3;a++)skinData[o+a]-=(gap*.002+.0011*cushion)*foot.B[1][a]+gap*.003*foot.B[2][a];
+        const shade=.99-.16*gap+.046*v-.042*toes;
+        coat(o,shade,shade*.941,shade*.849,.003-.00245*cushion);
+        skinData[o+18]=6+(front?0:2)+(s>0?1:0);
       });
-    if(flex>.05){
-      const pad=[.228,.165,.147];
-      for(const s of [-1,1])foot.part([s*.006,-.029,.007],[.009,.004,.011],pad);
-      for(const s of [-1.5,-.5,.5,1.5])
-        foot.part([s*.010,-.027,.036-.005*abs(s)],[.0046,.0032,.007],pad);
-    }
   }
   const {head,ears}=rig.neck;
   skullCoat(head);
@@ -4119,6 +4179,10 @@ function controls(){
   function dismissHint(){$('hint').style.opacity=0}
   setTimeout(dismissHint,6500);
   function releaseDrag(){
+    if(drag?.drive){
+      sim.pace=min(sim.pace,cruisePace);
+      if(!keys.has('KeyW')&&!keys.has('ArrowUp'))sim.sprinting=0;
+    }
     sim.touchSteer=0;
     sim.touchSlide=false;
     clearTimeout(drag?.timer);
@@ -4158,7 +4222,11 @@ function controls(){
     if(k!=='ShiftLeft'&&k!=='ShiftRight')dismissHint();
     keys.add(k);
   });
-  addEventListener('keyup',e=>keys.delete(e.code));
+  addEventListener('keyup',e=>{
+    keys.delete(e.code);
+    if((e.code==='KeyW'||e.code==='ArrowUp')&&!keys.has('KeyW')&&!keys.has('ArrowUp')
+        &&sim.pace<=cruisePace)sim.sprinting=0;
+  });
   addEventListener('blur',clearInputs);
   canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointerdown=e=>{
@@ -4193,7 +4261,7 @@ function controls(){
       const step=delta-Math.sign(delta)*slack;
       drag.throttleY=y+Math.sign(delta)*3;
       drag.adjusting=true;
-      drag.pace=clamp(drag.pace+step*topPace/drag.travel,0,topPace);
+      drag.pace=clamp(drag.pace+step*topPace/drag.travel,0,drag.spent?cruisePace:topPace);
       if(drag.pace<(sim.go?.24:.43)){
         if(sim.go)run(false);
         if(!drag.pace){drag.adjusting=false;drag.throttleY=y}
