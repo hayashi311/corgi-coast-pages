@@ -931,7 +931,7 @@ struct View {
   basis: mat3x3f,
   lens: vec2f, viewport: vec2f,
   wind: vec3f, wobble: f32,
-  eyeShift: vec2f, spare: f32, screen: f32,
+  eyeShift: vec2f, optics: f32, screen: f32,
   depthPass: u32, layers: f32, reflection: f32, reserved: u32,
   pads:array<vec4f,4>,
 }
@@ -1071,6 +1071,10 @@ fn quartzFlash(facet:vec3f,v:vec3f)->f32{
   let delta=1.-aligned;
   return (1.-smoothstep(.00034,.0027,delta))+.16*(1.-smoothstep(.001,.008,delta));
 }
+fn linearColor(c:vec3f)->vec3f{
+  let positive=max(c,vec3f(0.));
+  return positive*positive;
+}
 fn finish(input_c:vec3f)->vec3f{var c=input_c;
   var t=fragCoord.xy;
   // Input palettes are display-referred. Blend a fitted ACES shoulder
@@ -1081,6 +1085,107 @@ fn finish(input_c:vec3f)->vec3f{var c=input_c;
   c=mix(min(c,vec3f(1.)),film,.66);
   c=mix(vec3f(dot(c,vec3f(.26,.65,.09))),c,.884);
   return (c-vec3f(.39))*1.037+vec3f(.385+(hash(t)-.5)*.005);
+}`;
+// Isaro SurfaceDetail (113) and FlightLens adapted for a ground camera.
+// Store scene-linear radiance and an exact surface ID in one half-float
+// texture. Positive alpha is foreground coverage, zero is airborne spray.
+// -1..-1.4 sand/film, -2 water, -3 sky, -4 stones, -5 beach grass.
+const opticsCode=shared+`
+@group(0) @binding(8) var plate:texture_2d<f32>;
+@group(0) @binding(9) var ranges:texture_depth_2d;
+@group(0) @binding(10) var linearClamp:sampler;
+const luma=vec3f(.2126,.7152,.0722);
+fn ridgeBand(y:f32,taps:vec4f)->f32{
+  let curve=y-.5*(taps.xz+taps.yw);
+  let slope=abs(taps.xz-taps.yw);
+  let bias=.70*(slope.y-slope.x)/(.025+.06*y+slope.x+slope.y);
+  return (.5*(curve.x+curve.y)+.5*bias*(curve.x-curve.y))/(.035+y);
+}
+fn lum4(a:vec4f,b:vec4f,c:vec4f,d:vec4f)->vec4f{
+  return vec4f(dot(luma,a.rgb),dot(luma,b.rgb),dot(luma,c.rgb),dot(luma,d.rgb));
+}
+fn largest(v:vec4f)->f32{return max(max(v.x,v.y),max(v.z,v.w));}
+fn midBand(y:f32,taps:vec4f,peak:f32,animal:bool)->f32{
+  let range=largest(abs(taps-y));
+  let safe=1.-smoothstep(.30,.85,range/(.055+y));
+  let band=select(ridgeBand(y,taps),.285*(y-.25*dot(taps,vec4f(1.)))/(.035+y),animal);
+  return clamp(band,-.16,.16)*safe*(1.-smoothstep(.76,.96,peak));
+}
+fn readPlate(p:vec2i)->vec4f{return textureLoad(plate,p,0);}
+fn rawZ(p:vec2i)->f32{return textureLoad(ranges,p,0);}
+fn samePlane(p:vec2i,x:vec2i,y:vec2i)->f32{
+  // Use relative inverse-depth discontinuities. A grazing sandy slope
+  // allows more variation than a paw in front of the distant surf.
+  let z=rawZ(p);
+  let dz=abs(vec4f(rawZ(p-x),rawZ(p-y),rawZ(p+x),rawZ(p+y))-z);
+  return 1.-smoothstep(.018,.089,largest(dz)/max(.00012,1.000095-z));
+}
+fn gainAt(p:vec2i,src:vec4f,mode:u32)->f32{
+  let dog=src.a>.999;
+  if((!dog && src.a>=0.) || (mode&select(2u,1u,dog))==0u){return 1.;}
+  let x=vec2i(1,0);let y=vec2i(0,1);
+  let a=readPlate(p-x);let b=readPlate(p-y);
+  let c=readPlate(p+x);let d=readPlate(p+y);
+  let kind=round(src.a);
+  let tolerance=select(.19,.0009,dog);
+  if(largest(abs(vec4f(a.a,b.a,c.a,d.a)-src.a))>tolerance){return 1.;}
+  let mean=dot(luma,src.rgb);
+  let taps=lum4(a,b,c,d);
+  let peak=max(src.r,max(src.g,src.b));
+  let continuity=samePlane(p,x,y);
+  let mid=midBand(mean,taps,peak,dog);
+  if(dog){return 1.+continuity*mid;}
+  let dx=x+y;let dy=x-y;
+  let e=readPlate(p-dx);let f=readPlate(p-dy);
+  let g=readPlate(p+dx);let h=readPlate(p+dy);
+  if(largest(abs(vec4f(e.a,f.a,g.a,h.a)-src.a))>tolerance){return 1.;}
+  let contrast=largest(abs(taps-mean));
+  let confidence=continuity*samePlane(p,dx,dy)*smoothstep(.008,.025,contrast)*
+    (1.-smoothstep(.60,.95,mean));
+  if(kind== -2.||kind== -3.){
+    // No micro band on glints, foam or sky. Exclude very bright neighbours.
+    return 1.+.72*confidence*mid*(1.-smoothstep(.42,.84,largest(taps)));
+  }
+  let micro=ridgeBand(mean,lum4(e,f,g,h));
+  let local=mix(2.55,.64,smoothstep(.052,.22,contrast));
+  let k=select(vec2f(1.30,.20),vec2f(1.90,.40),kind== -5.);
+  let gain=dot(k,vec2f(local*mid,clamp(local*micro,-.044,.044)));
+  let wet=select(0.,sat((-1.-src.a)*2.5),kind== -1.);
+  let distance=.0195/max(.000095,1.000095-rawZ(p));
+  let strength=.68*(1.-.65*wet)*(1.-smoothstep(8.,42.,distance));
+  return 1.+strength*confidence*clamp(gain,-.14,.14);
+}
+@vertex fn opticsVS(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
+  return vec4f(vec2f(vec2u((i<<1u)&2u,i&2u))*2.-1.,0.,1.);
+}
+fn samplePlate(uv:vec2f)->vec3f{
+  return textureSampleLevel(plate,linearClamp,uv,0.).rgb;
+}
+@fragment fn opticsFS(@builtin(position) coord:vec4f)->@location(0) vec4f{
+  fragCoord=coord;
+  let p=vec2i(coord.xy);
+  let core=readPlate(p);
+  let mode=u32(view.optics);
+  var rgb=core.rgb;
+  if(all(p>vec2i(0))&&all(p+1<vec2i(view.viewport))){
+    rgb*=gainAt(p,core,mode);
+  }
+  if((mode&4u)!=0u){
+    let uv=coord.xy/view.viewport;
+    let slope=(uv*2.-1.)*view.lens;
+    let cos2=1./(1.+dot(slope,slope));
+    let scatter=.03*smoothstep(.68,.92,dot(view.basis[2],sun));
+    if(scatter>0.){
+      let radius=1.2*view.viewport.x/1152.;
+      let x=vec2f(radius,0.)/view.viewport;
+      let y=vec2f(0.,radius)/view.viewport;
+      let axes=samplePlate(uv+x)+samplePlate(uv-x)+samplePlate(uv+y)+samplePlate(uv-y);
+      let corners=samplePlate(uv+x+y)+samplePlate(uv-x-y)+samplePlate(uv+x-y)+samplePlate(uv-x+y);
+      rgb=mix(rgb,(36.*rgb+30.*axes+25.*corners)/256.,scatter);
+    }
+    rgb*=mix(1.,cos2*cos2,.18);
+  }
+  return vec4f(finish(sqrt(max(rgb,vec3f(0.)))),1.);
 }`;
 const coatFlow=`
 var<private> center: vec3f;
@@ -1213,7 +1318,13 @@ var<private> uv: vec2f;
   var light=field(cp+vec2f(-.012,-.009));
   var cloud=.60*field(cp)+.27*field(cp*2.18)+.13*field(cp*4.4);
   var wisps=mix(vec3f(1.08,1.015,.92),vec3f(.62,.688,.765),smoothstep(.42,.82,light));
-  sky=mix(sky,wisps,smoothstep(.52,.66,cloud)*smoothstep(.003,.066,r.y));
+  let cloudCover=smoothstep(.52,.66,cloud)*smoothstep(.003,.066,r.y);
+  sky=mix(sky,wisps,cloudCover);
+  // Thin sunlit edges share the forward scattering of the adjacent air.
+  if(u32(view.optics)!=0u){
+    let through=4.*cloudCover*(1.-cloudCover)*(1.-smoothstep(.48,.79,light));
+    sky+=vec3f(.26,.214,.152)*through*smoothstep(.56,.97,dot(sun,r));
+  }
   let mist=airHaze(r);
   let soft=forwardMist(r);
   sky+=vec3f(.19,.14,.096)*soft*(.25+.75*cloud);
@@ -1233,7 +1344,7 @@ var<private> uv: vec2f;
   var oceanDistance=max(.05,view.eye.y)/max(.0001,-r.y);
   var haze=mix(mist,.66*mist+.34*sky,smoothstep(126.,600.,oceanDistance));
   sky=mix(sky,haze,1.-smoothstep(-.002,.0006,r.y));
-  return vec4f(finish(sky),1.);
+  return vec4f(linearColor(sky),-3.);
 }`,
   land:`
 struct Output {
@@ -1424,7 +1535,7 @@ var<private> dune: vec3f;
     let litFoam=vec3f(.984,.991,1.)*(.89+.17*grit.b)*(.65+.35*shadeMask)*mix(1.,diffuseView(n,v,.49),.27);
     base=mix(base,litFoam,lather*(1.-smoothstep(5.,10.,d)));
   }
-  return vec4f(finish(mix(base,airHaze(-v),1.-exp(-d*.0096))),1.);
+  return vec4f(linearColor(mix(base,airHaze(-v),1.-exp(-d*.0096))),-1.-.4*film);
 }`,
   sea:`
 struct Output {
@@ -1545,6 +1656,17 @@ fn wake(p:vec2f)->f32{
   var reflection=shorelineMirror(atmosphere(reflected),slope+waterNormal.xz,length(p-view.dog.xz),.84*wash);
   var bottom=vec3f(.593,.446,.322)*(.79+.18*a.r+.07*b.a);
   bottom*=1.-.38*sat(-trackDepth*37.);
+  // Compare a pixel's footprint before and after refraction at the
+  // moving wave. The optical gain is confined to the visible sandy bed.
+  let waterToBed=refract(-sun,normalize(waterNormal),.75);
+  let bedUV=p+waterToBed.xz*(depth/max(.26,-waterToBed.y));
+  let du=dpdx(bedUV);let dv=dpdy(bedUV);
+  let area=abs(du.x*dv.y-du.y*dv.x);
+  let focusGain=clamp(abs(det)/max(area,1.e-10)-1.,-.20,.69);
+  let resolved=1.-smoothstep(.004,.031,footprint);
+  if(u32(view.optics)!=0u){
+    bottom*=1.+.55*resolved*focusGain*smoothstep(.018,.085,depth)*(1.-smoothstep(.14,.33,depth));
+  }
   sea=mix(sea,bottom,transparency);
   var water=mix(sea,reflection,F);
   // Vary the density of reflecting facets across the swell. Keep
@@ -1605,7 +1727,7 @@ fn wake(p:vec2f)->f32{
   water+=vec3f(1.,.948,.835)*smoothstep(.76,.97,b.b)*smoothstep(.11,.58,shine)*smoothstep(.1,1.9,deep);
   water*=mix(vec3f(.586,.658,.733),vec3f(1.),shade(pos));
   water=mix(water,airHaze(-v),smoothstep(24.,125.,dist));
-  return vec4f(finish(water),1.);
+  return vec4f(linearColor(water),-2.);
 }`,
   actor:`
 struct Output {
@@ -1719,7 +1841,8 @@ var<private> material: vec4f;
   }
 
   rgb*=.81+.19*smoothstep(.012,.115,pos.y-sand(pos.xz));
-  return vec4f(finish(fog(rgb,length(pos-view.eye))),1.);
+  let surface=select(select(1.,-4.,kind==9.),-5.,kind==8.);
+  return vec4f(linearColor(fog(rgb,length(pos-view.eye))),surface);
 }`,
   skin:`
 struct FurMotion {tip:vec4f, speed:vec4f, last:vec4f, grain:vec4f, breeze:vec4f, rate:vec4f}
@@ -1787,7 +1910,9 @@ ${coatLight}
   let h=mix(.73*shell,.32+.24*shell,velvet);
   var rgb=hairLight(n,v,strand,color,h,shade(pos+.0034*n));
   rgb*=.98+mix(.16,.049,velvet)*(bunch-.5)+mix(.079,.114,velvet)*(bristle-.5);
-  return vec4f(finish(fog(rgb,length(pos-view.eye))),cover);
+  let coat=fog(rgb,length(pos-view.eye));
+  if(view.depthPass==2u){return vec4f(finish(coat),cover);}
+  return vec4f(linearColor(coat),cover);
 }`,
   locks:`
 struct FurMotion {tip:vec4f, speed:vec4f, last:vec4f, grain:vec4f, breeze:vec4f, rate:vec4f}
@@ -1835,7 +1960,6 @@ ${coatFlow}
   var width=(.00053+.00119*rnd)*(.53+.77*bundle.x)*(1.-.55*bundle.z);
   width*=1.+.17*(1.-abs(dot(n,normalize(view.eye-root))));
   width*=mix(.17,1.,smoothstep(.04,.11,grain.w));
-  if(in_grain.w==2.){width*=.57;}
   if(fine){
     width=width*.31+.000082;
     curve+=t*t*right*(.0025*(hash(uv+2.1)-.5));
@@ -1856,7 +1980,7 @@ ${coatLight}
   var rgb=hairLight(n,v,strand,color,t,shade(pos+.003*n))+vec3f(stripe);
   var cover=1.-smoothstep(.52,1.07,abs(st.x))*.86;
   cover*=1.-.44*smoothstep(.76,2.2,fwidth(st.x));
-  return vec4f(finish(fog(rgb,length(pos-view.eye))),cover);
+  return vec4f(linearColor(fog(rgb,length(pos-view.eye))),cover);
 }`,
   spray:`
 struct Output {
@@ -1941,13 +2065,13 @@ var<private> pointUV: vec2f;
     var white=mix(vec3f(.54,.73,.87),vec3f(1.,.981,.934),.34+.48*light.x);
     var alpha=mix(.73+.18*bubble,.51*air,sheet)*(1.-smoothstep(.51,1.,r));
     let edge=waterFresnel(sqrt(1.-r));
-    return vec4f(white*(.89+.16*light.y)+fleck+.36*glint+edge,alpha*smoothstep(0.,.61,attr.y));
+    return vec4f(linearColor(white*(.89+.16*light.y)+fleck+.36*glint+edge),alpha*smoothstep(0.,.61,attr.y));
   }else if(attr.x>.5&&attr.x<1.5){
     let uv=pointUV*.277+vec2f(seed,-seed)+vec2f(.068*attr.y,.015*view.time);
     let cloud=textureSample(grainMap,repeatLinear,uv);
     let a=(1.-r)*smoothstep(.31,.74,cloud.r+.13*cloud.g)*(.135+.155*light.y)*attr.y;
     let tint=mix(vec3f(.492,.375,.276),vec3f(1.,.841,.615),light.x);
-    return vec4f(tint,a);
+    return vec4f(linearColor(tint),a);
   }else{
     let albedo=mix(vec3f(.43,.291,.19),vec3f(.92,.756,.544),seed)*(1.-.26*attr.z);
     let fade=smoothstep(0.,.25,attr.y);
@@ -1958,7 +2082,7 @@ var<private> pointUV: vec2f;
       let bits=smoothstep(.653,.84,g.b+.13*(g.r-.5)-.117*r);
       let sparkle=smoothstep(.68,.85,g.a)*light.x;
       let c=albedo*(.57+.54*light.x+.17*light.y)+vec3f(1.,.82,.55)*sparkle;
-      return vec4f(c,bits*(1.-r*r)*fade*(.39+.61*attr.y));
+      return vec4f(linearColor(c),bits*(1.-r*r)*fade*(.39+.61*attr.y));
     }
     if(attr.x>1.5){
       // Ragged crust, warm top edge and occluded underside. Sample the
@@ -1969,10 +2093,10 @@ var<private> pointUV: vec2f;
       let sunward=dot(q,vec2f(dot(sun,view.basis[0]),-dot(sun,view.basis[1])));
       let facet=sat(.33+2.05*sunward+.94*(crust.r-.43)+.28*crust.b);
       let c=albedo*(.51+light.x*(.14+.86*facet));
-      return vec4f(c,fade*cover);
+      return vec4f(linearColor(c),fade*cover);
     }
     let c=albedo*(.62+.45*light.x+.12*light.y)+vec3f(1.,.88,.68)*(glint*1.35);
-    return vec4f(c,(1.-smoothstep(.12,.97,r))*fade);
+    return vec4f(linearColor(c),(1.-smoothstep(.12,.97,r))*fade);
   }
 }`
 };
@@ -2306,7 +2430,7 @@ fn comb(@builtin(global_invocation_id) id:vec3u){
   if(region==1){
     let crown=smoothstep(-.5,.93,v);
     let hip=1.-smoothstep(.2,.45,t);
-    let mantle=smoothstep(.64,.78,t)*(1.-smoothstep(.8,.97,t));
+    let mantle=smoothstep(.5,.73,t)*(1.-smoothstep(1.,1.2,t));
     local=vec3f(u*(.28+.48*hip+.59*mantle),-.84+.78*crown-.52*hip*(1.-smoothstep(.07,.195,t)),-.58-.84*crown);
     loft=.13+.34*hip+.35*mantle;
     // Continue the dorsal flow onto the tail. Light tufts comb down
@@ -2315,9 +2439,10 @@ fn comb(@builtin(global_invocation_id) id:vec3u){
     local.x+=.58*u*hip*(1.-crown);
     local=mix(local,vec3f(.24*u,-.89,-1.27),tail);
     loft=mix(loft,.26,tail);
-  }else if(region==2){
-    local=vec3f(1.21*u,-.62+.39*smoothstep(.16,.87,t),-.97-.27*abs(u));
-    loft=.65;
+    // Advect locks over the shoulder along the curved spine.
+    let neck=smoothstep(.51,.91,t);
+    local=mix(local,vec3f(.65*u,-.87+.76*crown,-1.34-.32*crown),neck);
+    loft+=.09*neck;
   }else if(region==3){
     let flare=smoothstep(.08,.31,t)-1.48*smoothstep(.31,.57,t);
     let skirt=smoothstep(.06,.25,t)*(1.-smoothstep(.39,.58,t));
@@ -2790,7 +2915,23 @@ function muscles(rig){
   const a=add(spine[0],mul(pelvis.B[1],-.066));
   const b=add(spine[1],mul(lumbar.B[1],-.075));
   const c=add(spine[2],mul(rib.B[1],-.087));
-  const neck=add(spine[3],mul(cervical.B[1],-.118));
+  const {lift,flank}=sim.breath;
+  const {base:neckBase,mid,atlas,head}=rig.neck;
+  // One surface from the sacrum to the skull. The dorsal line and
+  // brisket have different arc lengths as the head rises and lowers.
+  const withers=add(c,vec(rib.B,[0,.118+.8*lift,-.029]));
+  const nape=head.at([0,.061,-.036]);
+  const jaw=head.at([0,-.05,-.026]);
+  const chest=cervical.at([0,-.052,.258]);
+  const blades=rig.limbs.slice(0,2).map(({blade,load})=>{
+    const rise=dot(sub(blade,spine[2]),rib.B[1]);
+    return clamp(.004+.28*rise+.003*load,0,.011);
+  });
+  const dorsal=(t,bend)=>add(lerp(withers,nape,t),mul(rib.B[1],-bend));
+  function section(top,under,width,bone){
+    const radius=mul(sub(top,under),.5);
+    return [lerp(top,under,.5),width,hypot(...radius),bone,radius];
+  }
   // Extend the pelvic skin all the way to the short tail tip. Only
   // the outer rings pivot freely. The root shares the rump normals,
   // pigmentation, follicle coordinates and triangle strip.
@@ -2798,7 +2939,6 @@ function muscles(rig){
     .43-.19*sim.push-.09*sim.heave,.12*sim.haunch+.061*sin(12*clock));
   // The rib cage widens and lifts on the inhale. The softer abdomen
   // follows it a fraction later. Neither displacement moves a planted paw.
-  const {lift,flank}=sim.breath;
   const trunk=[
     [tip.at([0,0,-.038]),.0003,.0003,tip],
     [tip.at([0,0,-.032]),.013,.012,tip],
@@ -2810,11 +2950,13 @@ function muscles(rig){
     [add(lerp(a,b,.5),mul(lumbar.B[1],.006)),.089+.36*flank,.094+.26*flank,lumbar],
     [b,.083+flank,.094+.67*flank,lumbar],
     [add(lerp(b,c,.47),mul(lumbar.B[1],.005)),.092+.57*lift+.66*flank,.106+.92*flank,lumbar],
-    [c,.097+.004*land+1.32*lift,.117+.69*lift,rib],
-    [neck,.095+.89*lift,.12+.48*lift,rib],
-    [cervical.at([0,.014,.247]),.067+.4*lift,.085+.27*lift,rib],
-    [cervical.at([0,.014,.272]),.003,.004,rib]];
-  loft(trunk,true,64,6,false,0,null,false,3);
+    section(withers,rib.at([0,-.122-lift,.019]),.098+.004*land+1.32*lift,rib),
+    section(dorsal(.22,.013),cervical.at([0,-.102,.215]),.098+.89*lift,neckBase),
+    section(dorsal(.425,.019),chest,.094+.48*lift,mid),
+    section(dorsal(.674,.014),lerp(chest,jaw,.53),.088,atlas),
+    section(nape,jaw,.075,head),
+    section(head.at([0,.044,-.021]),head.at([0,-.031,-.009]),.047,head)];
+  loft(trunk,true,64,6,false,0,null,3,false,blades);
   for(const leg of rig.limbs){
     const {front,root,hinge,joint,paw,load,blade,flex,s}=leg;
     const base=front?rib:pelvis;
@@ -2831,8 +2973,10 @@ function muscles(rig){
     // Thigh extensors and hamstrings swell under load. The long tendon
     // behind the calf narrows before the hock and broadens on the paw.
     const sections=front?[
-      [blade,.008,.012],[at(blade,root,.56,0,.003),.036,.057],
-      [root,.042,.058],[at(root,hinge,.50,.004,.004),.041+strength,.049],
+      // Keep the end of the scapula under the coat. Its movement
+      // pushes the surface of the rib cage from below.
+      [at(blade,root,.30,-.015,0),.005,.009],[at(blade,root,.67,-.010,.003),.029,.049],
+      [at(blade,root,1,-.004,0),.038,.052],[at(root,hinge,.50,.001,.004),.039+strength,.048],
       [hinge,.033,.04],[at(hinge,joint,.48,0,0),.024,.031],
       [joint,.021,.022],[paw,.019,.021],[at(paw,joint,-.18,0,0),.008,.009]
     ]:[
@@ -2853,7 +2997,7 @@ const anatomy=new Float32Array(14592*4);
 const skinStride=22,skinData=new Float32Array(14592*skinStride),skinIndex=[];
 const featherRanges=[];
 let skinCount=0,skinBuilt=false;
-function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,ruff=false,tailRings=0,face=false){
+function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings=0,face=false,blades=null){
   const start=skinCount,rows=(rings.length-1)*subdiv;
   // Keep the same GPU spring per tuft. Add only fine guard hairs on
   // the bobtail, haunches and rear leg feathers in the chase view.
@@ -2868,16 +3012,26 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,ruff=fals
     const curve=(a,b,c,d)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
     const center=p.map((n,k)=>curve(before[0][k],n,q[k],after[0][k]));
     const rx=curve(before[1],w,v,after[1]),ry=curve(before[2],r,l,after[2]);
-    const X=lerp(A.B[0],B.B[0],t),Z=lerp(A.B[2],B.B[2],t);
+    const X=lerp(A.B[0],B.B[0],t);
+    let Z=lerp(A.B[2],B.B[2],t);
     const upAxis=lerp(A.B[1],B.B[1],t);
     let Y=trunk?upAxis:Z;
+    if(trunk&&(rings[i][4]||rings[i+1][4])){
+      const radius=r=>r[4]||mul(r[3].B[1],r[2]);
+      const [a,b,c,d]=[before,rings[i],rings[i+1],after].map(radius);
+      Y=unit(a.map((v,k)=>curve(v,b[k],c[k],d[k])));
+      Z=unit(cross(X,Y));
+    }
     // Cut the calf and forearm across the bone, including the tucked phase.
     if(!trunk&&!paint&&i>=(front?4:5)){
       const tangent=sub(after[0],p);
       const forward=unit(cross(tangent,X));
       Y=unit(lerp(Z,forward,.76*smooth(front?4:5,front?5:6,h)));
     }
-    const ratio=(h-tailRings)/(rings.length-1-tailRings);
+    // Preserve the old tail and saddle coordinates; the ruff continues
+    // past the withers in that same parameterisation.
+    const ratio=tailRings?(h-tailRings)/10:h/(rings.length-1);
+    const neck=tailRings?smooth(.59,.98,ratio):0;
     const tip=tailRings?1-smooth(-.045,.113,ratio):0;
     const hip=trunk&&!paint?(1-tip)*(1-smooth(.2,.45,ratio)):0;
     const breeches=!trunk&&!front&&!paint;
@@ -2889,22 +3043,27 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,ruff=fals
       const tuck=hip*smooth(-.37,-.94,y);
       // Tuck the flank up behind the rib cage to clear the passing stifle.
       const flank=trunk&&!paint?.018*smooth(.16,.39,ratio)*(1-smooth(.57,.81,ratio)):0;
-      const y0=ry*y-.007*split+.015*inner+.024*tuck+flank*smooth(-.12,-.92,y);
+      // The skin above the moving blade rises on that side. Neck
+      // tension widens the shorter side continuously into the cheek.
+      const blade=blades?blades[x<0?0:1]*smooth(.51,.68,ratio)*(1-smooth(.74,.88,ratio))*
+        smooth(.15,.64,y)*smooth(.05,.57,abs(x)):0;
+      const pull=blades?(.003+.014*(x<0?sim.pullR:sim.pullL))*neck*(1-smooth(1.,1.17,ratio)):0;
+      const y0=(ry+blade)*y-.007*split+.015*inner+.024*tuck+flank*smooth(-.12,-.92,y);
       const backFace=hip*(1-smooth(.07,.195,ratio));
       const cleft=.014*split*(1-smooth(.06,.24,ratio))*(1-smooth(.06,.62,y));
       const idx=skinCount++,o=idx*skinStride;
       for(let m=0;m<3;m++){
-        skinData[o+m]=center[m]+rx*x*X[m]+y0*Y[m]+cleft*Z[m];
+        skinData[o+m]=center[m]+(rx+blade+pull)*x*X[m]+y0*Y[m]+cleft*Z[m];
         skinData[o+3+m]=x*X[m]+y*Y[m];
         skinData[o+6+m]=Z[m];
       }
-      const bib=trunk?smooth(.65,.78,ratio+.021*sin(9*theta))*smooth(.32,-.57,y):0;
+      const bib=trunk?smooth(.65,.78,ratio+.021*sin(9*theta))*smooth(.16-.28*neck,-.52-.18*neck,y):0;
       // Paired cream fans rise towards the tail base and wrap around
       // the thigh, with a warmer fringe at the edge of the saddle.
       const scallop=.013*sin(theta*7+side)+.009*cos(17*theta+ratio*4);
       const fans=hip*(1-smooth(.075,.2,ratio))*(.37+.63*smooth(.05,.75,abs(x)));
       const pants=trunk?smooth(.15+.77*fans,-.52+.89*fans,y):
-        front?1:smooth(-.092,.081,ratio-.27-.207*y-.035*x*side+scallop);
+        front?smooth(.245,.515,ratio-.038*x*side+scallop):smooth(-.092,.081,ratio-.27-.207*y-.035*x*side+scallop);
       // Warm tan over the outside of the thigh; the cream feathers
       // roll inward, and white returns in a short sock above the paw.
       const ginger=breeches?smooth(.14,.29,ratio)*(1-smooth(.62,.85,ratio))*
@@ -2912,15 +3071,15 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,ruff=fals
           1.06*smooth(.46,.64,ratio)*(1-smooth(.68,.81,ratio))):0;
       const light=max(bib,pants)*(1-tip)*(1-.69*ginger);
       const sable=trunk?smooth(.25,.87,y)*(.48+.29*cos(theta*5+ratio*13)+.14*sin(theta*11)):0;
-      const back=(.046+.139*sable)*(1-light);
+      const back=(.046+.115*sable)*(1-light)*(1-.44*neck);
       const feather=skirt*smooth(.28,-.77,y);
-      const mantle=trunk?smooth(.54,.74,ratio)*(1-smooth(.8,.97,ratio)):0;
-      const length=trunk?.011+.005*hip+.012*mantle+
+      const mantle=trunk?smooth(.48,.71,ratio)*(1-smooth(.94,1.2,ratio)):0;
+      const length=trunk?.011+.005*hip+.009*mantle+.002*neck+
         tip*(.005*smooth(-.24,.02,ratio)-.003*smooth(-.17,-.30,ratio)):
         front?.005:.004+.009*skirt+.005*feather;
       // The GPU resolves the brush direction in this moving frame.
       for(let m=0;m<3;m++)skinData[o+15+m]=X[m];
-      skinData[o+18]=face?5:trunk?1:ruff?2:breeches?3:paint?4:0;
+      skinData[o+18]=face?5:trunk?1:breeches?3:paint?4:0;
       if(!skinBuilt)anatomy.set([x,y,ratio,side],idx*4);
       // Immutable follicle map. Warp two overlapping whorls on a closed
       // ring so locks part and rejoin, with no seam around the spine.
@@ -2932,7 +3091,7 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,ruff=fals
         const ang=theta*round(columns*.27)+1.13*sin(theta*4+j*.21)+.67*sin(j*.39+theta*7);
         const wave=theta*round(columns*.15)+1.27*cos(theta*3+j*.32)+.24*j;
         // Short guard hairs do not form the deep partings of the ruff.
-        const mass=paint&&!ruff?.24:front?.29:breeches?.31+.69*skirt:1;
+        const mass=paint?.24:front?.29:breeches?.31+.69*skirt:1;
         const irregular=hash(k,j)+.43*(hash(k,j-1)+hash(k,j+1));
         const ridge=.25*cos(ang)+.28*cos(wave)+.25*cos(ang-wave)+.38*irregular;
         skinData[o+19]=.56+mass*(smooth(-.97,.91,ridge)-.5);
@@ -2975,33 +3134,6 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,ruff=fals
 function coat(o,r,g,b,length){
   skinData[o+9]=r;skinData[o+10]=g;skinData[o+11]=b;skinData[o+12]=length;
 }
-function neckCoat(rig){
-  const {base,mid,atlas,head}=rig.neck,body=rig.cervical;
-  const left=sim.pullL,right=sim.pullR;
-  const rings=[
-    [body.at([0,-.06,.178]),.062,.069,body],
-    [body.at([0,-.019,.177]),.084+.86*sim.breath.lift,.084+.61*sim.breath.lift,body],
-    [base.at([0,.003,.019]),.092+.87*sim.breath.lift,.106+.52*sim.breath.lift,base],
-    [mid.at([0,-.014,0]),.091,.091,mid],
-    [mid.at([0,.014,0]),.082,.079,mid],
-    [atlas.at([0,0,-.006]),.071,.076,atlas],
-    [head.at([0,.011,-.014]),.062,.068,head],
-    [head.at([0,.038,-.01]),.043,.035,head]];
-  loft(rings,false,40,3,false,0,(o,h,x,z,u,v)=>{
-    // The shortening side thickens along the line from scapula to ear.
-    const tension=u<0?right:left;
-    const band=sin(PI*h/7)**2*smooth(.14,.84,abs(u));
-    const swell=band*(.004+.018*tension)*(.73-.27*cos(8*v+h));
-    for(let a=0;a<3;a++)skinData[o+a]+=Math.sign(u)*swell*mid.B[0][a];
-    const edge=h+.28*sin(37*x+1.8*v)+.14*cos(125*x)+2.7*v;
-    // Continue the saddle over the nape. Cream starts on the chest and
-    // curls around the cheek, leaving a warm, unbroken rear silhouette.
-    const bib=smooth(.34,.79,v+.12*abs(u)+.045*sin(edge*3))*(1-smooth(4.8,6.6,h));
-    const shade=1-.105*band*tension-.104*smooth(3.4,4.4,h)*max(0,v);
-    const folds=1-.1*band*cos(6.6*h+3.7*u+.94*sin(4.1*u));
-    coat(o,mix(.755,.975,bib)*shade*folds,mix(.414,.95,bib)*shade*folds,mix(.184,.886,bib)*shade*folds,.012+.010*band+.004*abs(u));
-  },true);
-}
 function skullCoat(head){
   // The stop is where the forehead flattens into the narrowing muzzle.
   // Each row is distance forward, lower edge, crown and half-width.
@@ -3043,12 +3175,12 @@ function skullCoat(head){
       const cream=max(blaze,smooth(.008,-.018,cheekLine),
         smooth(7.42,8.69,h+.62*abs(u)));
       const eyeliner=exp(-(((X-.037)/.018)**2+((Y-.016)/.012)**2+((h-5.73)/1.12)**2));
-      const shade=1-.65*eyeliner-.13*socket-.095*smooth(8,11,h);
+      const shade=1-.65*eyeliner-.13*socket-.095*smooth(8,11,h)-.065*(1-smooth(.3,3.,h));
       const nape=1-smooth(1.9,4.35,h);
-      const fur=max(.00035,.0027+.011*nape+.004*cheek-.004*socket);
+      const fur=max(.00035,.0027+.014*nape+.004*cheek-.004*socket);
       coat(o,(mix(.79-.036*nape,.99,cream)+.108*brow)*shade,(mix(.534-.116*nape,.947,cream)+.156*brow)*shade,
         (mix(.292-.103*nape,.847,cream)+.197*brow)*shade,fur);
-    },false,0,true);
+    },0,true);
 }
 function pinna(ear){
   const {root,fold,end,pin,tip,s}=ear;
@@ -3103,7 +3235,7 @@ function corgi(){
     }
   }
   const {head,ears}=rig.neck;
-  neckCoat(rig);skullCoat(head);
+  skullCoat(head);
   for(const ear of ears)pinna(ear);
 
   const blink=1-.96*pow(max(0,cos(1.79*t+1.1+.28*sin(3*t))),133);
@@ -3164,6 +3296,8 @@ function corgi(){
       [.771,.351,.400],11,-.027+.043*breath.flow,.035*d.turn);
   }
 }
+// Keep comparators on the same mesh, lighting and simulation.
+const opticsMask=new URLSearchParams(location.search).get('optics')==='off'?0:7; // dog, environment, lens
 let device,context,format,depthView,sharedGroup,sunGroup,previousTime=0,previousCell=[0,0];
 let camera,axes,lens,focus,scenery=[],quality=2,bytes=0,sideIndex=0,frameID=0;
 const visibleScenery=[],pipes={},kernels={},groups={},resources={},downloads=[];
@@ -3260,13 +3394,22 @@ function resize(){
   // Match the visible canvas as Safari expands its bars or rotates.
   const w=canvas.clientWidth,h=canvas.clientHeight;
   if(!w||!h)return;
-  const r=min(devicePixelRatio,1.8,sqrt([690000,1160000,1960000][quality]/(w*h)));
-  const width=max(1,round(w*r)),height=max(1,round(h*r));
+  const scale=min(devicePixelRatio,1.8,sqrt([690000,1160000,1960000][quality]/(w*h)));
+  const width=max(1,round(w*scale)),height=max(1,round(h*scale));
   if(resources.depth&&canvas.width===width&&canvas.height===height)return;
   canvas.width=width;canvas.height=height;
   if(resources.depth)resources.depth.destroy();
   resources.depth=depthTexture([canvas.width,canvas.height]);
   depthView=resources.depth.createView();
+  const r=resources;
+  r.plate?.destroy();
+  r.plate=device.createTexture({label:'linear scene and surface IDs',size:[width,height],
+    format:'rgba16float',usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_SRC});
+  r.plateView=r.plate.createView();
+  r.opticsGroup=device.createBindGroup({layout:pipes.optics.getBindGroupLayout(0),entries:[
+    {binding:0,resource:{buffer:r.view}},{binding:8,resource:r.plateView},
+    {binding:9,resource:depthView},{binding:10,resource:r.lensSampler}
+  ]});
 }
 async function init(){
   if(!navigator.gpu)throw Error('WebGPU対応ブラウザでHTTPSまたはローカルファイルから開いてください');
@@ -3350,16 +3493,27 @@ async function init(){
     skin:[layout(coat)],locks:[layout(coat,true)],spray:[layout([3,4,1,4],true)]};
   for(const [key,buffers] of Object.entries(layouts)){
     const module=device.createShaderModule({label:key,code:shared+'\n'+materials[key]});
-    const alpha=['spray','skin','locks'].includes(key);
-    const blend=alpha?{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}:undefined;
+    // Retain an opaque base under translucent strands. A silhouette
+    // with no solid coat behind it retains only strand coverage. Spray
+    // always excludes its pixels from detail reconstruction.
+    const alpha=key==='spray'?{srcFactor:'zero',dstFactor:'zero'}:
+      (key==='skin'||key==='locks')?{operation:'max',srcFactor:'one',dstFactor:'one'}:null;
+    const blend=alpha?{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha}:undefined;
     const options={layout:drawLayout,vertex:{module,entryPoint:'vs',buffers},
       primitive:{cullMode:key==='actor'?'back':'none',topology:key==='spray'?'triangle-strip':'triangle-list'},
       depthStencil:{depthWriteEnabled:key!=='spray',depthCompare:'less-equal',format:'depth24plus'}};
     tasks.push(device.createRenderPipelineAsync({...options,label:key,fragment:{module,entryPoint:'fs',
-      targets:[{format,blend}]}}).then(p=>pipes[key]=p));
+      targets:[{format:'rgba16float',blend}]}}).then(p=>pipes[key]=p));
+    if(key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:'mirror coat',
+      fragment:{module,entryPoint:'fs',targets:[{format,blend}]}}).then(p=>pipes.mirrorSkin=p));
     if(key==='actor'||key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:key+'Depth'})
       .then(p=>pipes[key+'Depth']=p));
   }
+  r.lensSampler=device.createSampler({minFilter:'linear',magFilter:'linear'});
+  const optics=device.createShaderModule({label:'SurfaceDetail 113 / FlightLens',code:opticsCode});
+  tasks.push(device.createRenderPipelineAsync({layout:'auto',label:'camera optics',
+    vertex:{module:optics,entryPoint:'opticsVS'},
+    fragment:{module:optics,entryPoint:'opticsFS',targets:[{format}]}}).then(p=>pipes.optics=p));
   const warp=i=>.012*i+Math.sign(i)*pow(max(0,abs(i)-65)/125,4)*118.2;
   r.dunes=surface(380,380,(i,j)=>[warp(i-190),warp(j-190)]);
   r.farDunes=surface(260,260,(i,j)=>[warp((i-130)*1.46),warp((j-130)*1.46)]);
@@ -3368,10 +3522,11 @@ async function init(){
     return [2.4-9.12*x-131*x**4,z*10.6+132*z**5];
   });
   r.detail=[ball(6),ball(12),ball(16)];
-  coastline();resize();
+  coastline();
   r.parts=buffer('dog details',65536,VERTEX);
   r.objects=buffer('coast',scenery.length*4,VERTEX);
   await Promise.all(tasks);
+  resize();
   const error=await device.popErrorScope();if(error)throw error;
 }
 function coastline(){
@@ -3385,7 +3540,7 @@ function coastline(){
       const px=x+random()*.15,pz=z+random()*.14;
       const b=[px,terrain(px,pz)-.03,pz];
       const e=add(b,[.176*(random()-.32),.12+random()*.24,.28*(random()-.53)]);
-      link(b,e,.008,[.46+random()*.24,.54+random()*.16,.208],0,.51);
+      link(b,e,.008,[.46+random()*.24,.54+random()*.16,.208],8,.51);
     }
   }
   for(let i=0;i<190;i++){
@@ -3490,7 +3645,7 @@ function renderFrame(seeOcean){
   const film=1-smooth(2.52,3.24,d.x-shore(d.z));
   const data=new Float32Array([...camera,clock,...focus,d.speed,
     ...axes.slice(0,3),0,...axes.slice(3,6),0,...axes.slice(6,9),0,
-    ...lens,canvas.width,canvas.height,d.airflow,0,TAU*d.phase,d.heave,d.eyePan,d.eyeLift,0,canvas.height/lens[1],
+    ...lens,canvas.width,canvas.height,d.airflow,0,TAU*d.phase,d.heave,d.eyePan,d.eyeLift,opticsMask,canvas.height/lens[1],
     0,layers,film,0,
     ...feet.flatMap(f=>[f.x,f.z,max(0,f.raise||0),clamp(f.load)])]);
   q.writeBuffer(r.view,0,data);
@@ -3504,6 +3659,7 @@ function renderFrame(seeOcean){
     const mirrored=data.slice();
     mirrored.set(add(origin,reflect(sub(camera,origin))));
     for(let i=0;i<3;i++)mirrored.set(reflect(axes.slice(3*i,3*i+3)),8+4*i);
+    new Uint32Array(mirrored.buffer)[32]=2;
     mirrored[34]=0;
     q.writeBuffer(r.mirror,0,mirrored);
   }
@@ -3550,11 +3706,11 @@ function renderFrame(seeOcean){
     pass=encoder.beginRenderPass(passOptions(r.mirrorDepth,[{view:r.reflected.createView(),
       loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:0}}]));
     pass.setBindGroup(0,r.mirrorGroup);
-    pass.setPipeline(pipes.skin);pass.setVertexBuffer(0,r.skin);
+    pass.setPipeline(pipes.mirrorSkin);pass.setVertexBuffer(0,r.skin);
     pass.setIndexBuffer(r.index,'uint32');pass.drawIndexed(skinIndex.length,1);
     pass.end();
   }
-  const color={view:context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',
+  const color={view:r.plateView,loadOp:'clear',storeOp:'store',
     clearValue:{r:.6,g:.73,b:.86,a:1}};
   pass=encoder.beginRenderPass(passOptions(depthView,[color]));
   pass.setBindGroup(0,sharedGroup);
@@ -3566,6 +3722,9 @@ function renderFrame(seeOcean){
   coat(false);
   pass.setPipeline(pipes.spray);pass.setVertexBuffer(0,r.dots);pass.drawIndirect(r.drawDots,0);
   pass.end();
+  pass=encoder.beginRenderPass({colorAttachments:[{view:context.getCurrentTexture().createView(),
+    loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:1}}]});
+  pass.setPipeline(pipes.optics);pass.setBindGroup(0,r.opticsGroup);pass.draw(3);pass.end();
   q.submit([encoder.finish()]);frameID++;
   // Never stall a frame to ask for foot depth. Read four samples, ignore
   // late results after resets, and bound the staging pool to three slots.
