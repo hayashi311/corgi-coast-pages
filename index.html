@@ -1,0 +1,3911 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#68c6de">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="コーギーと砂丘">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23155968%22%2F%3E%3Cpath%20fill%3D%22%23ec9842%22%20d%3D%22M12%2029Q4%20-7%2024%2017Q32%2014%2040%2017Q60%20-7%2052%2029Q66%2052%2032%2058Q-2%2052%2012%2029%22%2F%3E%3Cpath%20fill%3D%22%23fff7df%22%20d%3D%22M32%2021Q28%2041%2010%2040Q11%2054%2032%2058Q53%2054%2054%2040Q36%2041%2032%2021%22%2F%3E%3Cpath%20stroke%3D%22%23271c21%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20d%3D%22M20%2033h0m24%200h0M30%2044h4l-2%202Z%22%2F%3E%3C%2Fsvg%3E">
+<title>コーギーと砂丘 ｜ CORGI COAST</title>
+<style>
+:root{color-scheme:light;--ink:#153b46;--paper:#fffaf0;--red:#e95131;--edge:clamp(15px,3vw,42px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
+body{margin:0;overflow:hidden;-webkit-user-select:none;user-select:none;background:#8dd6ea;color:var(--ink);font:700 14px system-ui,"Hiragino Maru Gothic ProN",sans-serif;touch-action:none}
+canvas,main{position:fixed;left:0;top:0;width:100%;height:100%;height:100dvh;touch-action:none}
+canvas{cursor:grab}canvas:active{cursor:grabbing}
+main{pointer-events:none}button,dialog{pointer-events:auto;font:inherit;color:inherit}
+button{border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;touch-action:none}
+button:focus-visible{outline:3px solid #107a90;outline-offset:4px}
+button:hover{filter:brightness(1.07)}button:active,button.down{transform:scale(.94)}
+svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.bar,header,footer,.pill{display:flex;align-items:center;gap:10px}
+header,footer{position:absolute;left:var(--edge);right:var(--edge);justify-content:space-between}
+header{top:calc(var(--edge) + env(safe-area-inset-top))}
+footer{bottom:calc(var(--edge) + env(safe-area-inset-bottom))}
+.pill,.circle{border-radius:99px;background:var(--paper);box-shadow:0 4px 16px #1e395029,inset 0 -2px #8a62231c}
+.pill{padding:0 19px;height:48px;letter-spacing:.04em}
+.circle{width:44px;height:44px}
+
+#logo{color:white;letter-spacing:.14em;text-shadow:0 2px 6px #1040658a,0 1px 15px #10406566;font:1000 24px/1.1 ui-rounded,"Arial Rounded MT Bold",system-ui;letter-spacing:.12em}
+#logo small{font-size:11px;letter-spacing:.27em;display:block;margin:5px 0 0 2px}
+[aria-pressed=true]#tour{background:#116875;color:white}
+#ride{pointer-events:auto;background:var(--red);color:#fff;height:54px;padding-inline:24px;font-size:16px}
+#brake{color:#fff;background:#124858e6;height:54px;min-width:117px}
+#guide{color:white;text-shadow:0 1px 5px #44260c,0 1px 16px #44260c8a;font-weight:600;letter-spacing:.055em}
+#guide i{font-style:normal;display:inline-block;border:1px solid #fffe;border-radius:6px;padding:2px 6px;background:#58321545;margin:0 2px}
+#notice{position:absolute;padding:8px 14px;border-radius:30px;text-align:center;white-space:nowrap;bottom:calc(var(--edge) + 74px + env(safe-area-inset-bottom));left:var(--edge);color:white;font-size:15px;background:#074456c9;transition:opacity .25s}
+
+#touch{display:none}#touch button{height:55px;width:55px;background:#fffbefde}
+#sound[aria-pressed=true] .mute{display:none}
+dialog{width:min(390px,92vw);padding:26px 29px 24px;border:0;border-radius:26px;background:var(--paper);font-weight:550;line-height:1.75}
+dialog::backdrop{background:#07374866;backdrop-filter:blur(5px)}
+h2{margin:0;font-size:20px}dt{color:#146477;font-weight:800}dd{margin:0}dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
+#close{background:var(--ink);color:white;width:100%}
+#reset{margin:12px auto 0;background:none;font-size:13px}
+#status{position:fixed;inset:0;background:#e2f5f8;display:grid;place-items:center;padding:20px}
+[hidden]{display:none!important}
+@media(max-width:960px){#guide{display:none}}
+@media(pointer:coarse),(max-width:740px){#guide{display:none}#touch{display:flex}}
+@media(max-width:650px){
+#logo{font-size:15px}#logo small{font-size:9px}header .bar{gap:4px}
+.circle{width:35px;height:35px}.circle svg{width:18px;height:18px}
+
+#notice{top:calc(116px + env(safe-area-inset-top));bottom:auto;font-size:12px}
+footer .bar{gap:6px}#touch button{width:46px;height:46px}
+#ride,#brake{padding:0 14px;min-width:0;font-size:13px;height:46px}
+}
+@media(max-width:400px){#logo small{display:none}.circle{width:30px;height:30px}header{left:9px;right:9px}header .bar{gap:3px}#logo{max-width:70px}#logo{font-size:13px}#ride,#brake{padding:0 10px}}
+@media(max-height:490px){:root{--edge:10px}#logo{font-size:17px}}
+#full[aria-pressed=true] .enter,#full[aria-pressed=false] .leave,.touchHelp,#rotate{display:none}
+dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+#pace{display:none}
+@media(pointer:coarse){
+  :root{--edge:12px}
+  header,footer{left:calc(var(--edge) + env(safe-area-inset-left));right:calc(var(--edge) + env(safe-area-inset-right))}
+  .circle{width:46px;height:46px;flex-shrink:0}
+  #touch{display:none}
+  #pace{display:flex;flex-direction:column;gap:5px;font-size:12px;color:white;line-height:1.35;letter-spacing:.03em;text-shadow:0 1px 4px #162822,0 0 6px #2a2828;padding:0 4px}
+  #pace i{display:block;border-radius:6px;background:#0b323870;height:5px;width:clamp(76px,14vw,124px);overflow:hidden;box-shadow:0 0 0 1px #fff6}
+  #pace i::before{content:'';display:block;background:#fff8de;height:100%;transform-origin:left;transform:scaleX(var(--speed,0))}
+  #pace[data-running] span{display:none}
+  #pace:not([data-running]) i{display:none}
+  .circle svg{width:21px;height:21px}
+  #reset{min-height:44px;margin:0 auto}
+  .touchHelp{display:block}
+  .touchHelp p{margin:8px 0;font-size:14px}
+  .keys,#logo small{display:none}
+  #notice{left:50%;transform:translateX(-50%);font-size:12px}
+  .bar{gap:3px}
+  @media(orientation:portrait){
+    #logo{display:none}
+    header{justify-content:center}
+    #rotate{display:block;position:absolute;top:calc(65px + env(safe-area-inset-top));width:100%;text-align:center;color:white;font-size:13px;text-shadow:0 1px 4px #102632}
+    #ride,#brake{padding:0 clamp(8px,3vw,16px);font-size:13px;height:48px}
+    footer{gap:3px}
+  }
+  @media(orientation:landscape) and (max-height:560px){
+    :root{--edge:10px}
+    #logo{font-size:15px;letter-spacing:.1em;max-width:none;opacity:.88}
+    header .bar{gap:3px}
+    header .circle{background:#12343f75;color:white;box-shadow:inset 0 0 0 1px #fff4}
+    #tour[aria-pressed=true]{background:#fbf3dc;color:#0c414c}
+    footer{bottom:calc(12px + env(safe-area-inset-bottom))}
+    footer .bar{gap:9px}
+    #ride,#brake{min-width:0;font-size:14px;letter-spacing:0;height:clamp(48px,14dvh,56px);padding-inline:clamp(12px,2.2vw,20px)}
+    #ride{min-width:92px}
+    #notice{top:calc(62px + env(safe-area-inset-top));bottom:auto;padding:5px 12px}
+    dialog{width:min(550px,100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));padding:15px 22px;border-radius:19px;line-height:1.5}
+    dialog h2{font-size:16px}
+    #close,#reset{display:inline-flex;width:48%;height:44px}
+  }
+}
+</style></head>
+<body>
+<canvas id="world" aria-label="海辺の砂丘を走るコーギー"></canvas>
+<main id="ui">
+<div id="rotate">横向きにすると広く遊べます</div>
+<header>
+<div id="logo">CORGI COAST<small>コーギーと砂丘</small></div>
+<div class="bar">
+
+<button class="circle" id="tour" aria-pressed="false" aria-label="おまかせ走行" title="おまかせ走行 (P)"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8Z" fill="currentColor"/></svg></button>
+<button class="circle" id="camera" title="視点切替 (C)" aria-label="視点切替"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7Z"/><circle cx="12" cy="13" r="4"/></svg></button>
+<button class="circle" id="sound" title="呼吸、足音、波と風の音" aria-label="呼吸、足音、波と風の音" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Zm13-1q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="M3 3l18 18"/></svg></button>
+<button class="circle" id="full" hidden aria-pressed="false" aria-label="全画面" title="全画面"><svg viewBox="0 0 24 24"><path class="enter" d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><path class="leave" d="M8 4v5H3m18 0h-5V4m0 16v-5h5M3 15h5v5"/></svg></button>
+<button class="circle" id="help" aria-label="遊び方" title="遊び方"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6.4 3.2Q12 13 12 15m0 4v.5" stroke-width="2.6"/></svg></button>
+</div></header>
+
+<div id="notice" role="status" style="opacity:0"></div>
+<footer>
+<div class="bar" id="touch"><button class="circle" id="left" aria-label="左に曲がる"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button class="circle" id="right" aria-label="右に曲がる"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
+<div id="pace"><span>↑ 加速　↓ 停止<br>← → 曲がる</span><i aria-hidden="true"></i></div>
+<div id="guide"><i>←</i><i>→</i> 曲がる　 <i>Space</i> スライド　 <i>C</i> 視点</div>
+<div class="bar"><button class="pill" id="brake">スライド</button><button class="pill" id="ride">走り出す</button></div>
+</footer></main>
+<dialog id="panel"><h2>遊び方</h2>
+<div class="touchHelp">
+<p>指を上に滑らせると加速し、下に滑らせると減速して止まります。左右で曲がり、指を離すとその速さで直進します。</p>
+<p>「スライド」を長押しすると砂の上を滑れます。画面をタップすると操作ボタンの表示を切り替えられます。</p>
+<p id="standaloneHint" hidden>Safariの共有から「ホーム画面に追加」を選び、「Webアプリとして開く」をオンにして起動すると、横向きで画面を広く使えます。</p>
+</div>
+<p class="keys">斜面を横切ると、足元の砂と一緒に谷側に滑ります。山側へ少し向けると進路を保てます。スピーカーをオンにすると、犬の息づかいや足音、砂を滑る音、波と風が聞こえます。</p>
+<dl class="keys"><dt>▶ / P</dt><dd>おまかせ走行</dd><dt>W / S</dt><dd>加速 / 減速</dd><dt>← → / A D</dt><dd>曲がる</dd><dt>Space</dt><dd>スライド</dd><dt>Enter</dt><dd>走る / 止まる</dd><dt>C / ドラッグ</dt><dd>視点切替 / 見回す</dd><dt>H / R</dt><dd>表示切替 / 最初から</dd></dl>
+<button class="pill" id="close">戻る</button><button id="reset">最初から</button>
+</dialog>
+<div id="status">砂丘を準備中…</div>
+<script>
+'use strict';
+const $=s=>document.getElementById(s),canvas=$('world');
+const {sin,cos,sqrt,pow,exp,floor,round,abs,min,max,hypot,PI,atan2}=Math,TAU=2*PI;
+const clamp=(n,a=0,b=1)=>min(max(n,a),b),mix=(a,b,t)=>a+(b-a)*t;
+const ease=t=>t*t*(3-2*t),smooth=(a,b,x)=>ease(clamp((x-a)/(b-a)));
+const add=(a,b)=>a.map((x,i)=>x+b[i]),sub=(a,b)=>a.map((x,i)=>x-b[i]),mul=(a,k)=>a.map(x=>x*k);
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const cross=([a,b,c],[x,y,z])=>[b*z-c*y,c*x-a*z,a*y-b*x];
+const unit=v=>mul(v,1/max(1e-7,hypot(...v))),lerp=(a,b,t)=>a.map((x,i)=>mix(x,b[i],t));
+const up=[0,1,0],zero=[0,0,0],wrap=a=>atan2(sin(a),cos(a));
+const dt=1/120,keys=new Set();
+let autoRide=false,autoKeys=[];
+let score=null;
+let sim,feet,clock=0,ready=false,noticeUntil=0,steps=0;
+const startX=19.65,startZ=6.4,heading=PI+1.035;
+// Private steering guide for the optional continuous ride. Manual
+// play never reads this path. Each bend selects its own steering style.
+const coastPath=[
+  [16,3.8],[8,-.26,'glide'],[-.12,-4.72],[.78,-18],[6,-26,'carve'],
+  [18,-30,'ascent'],[27,-25,'turn'],[37,-16,'glide'],
+  [31,-7,'traverse'],[23,-5,'traverse'],[18,-13,'carve'],[6,-12],
+  [2,-6],[1.5,6],[5,13],[14,16,'ascent'],[22,13],[startX,startZ]
+];
+function say(t){$('notice').textContent=t;$('notice').style.opacity=1;noticeUntil=clock+1.8}
+function spring(k,target,w,damping=.78){
+  const v=k+'Rate';
+  sim[v]=((sim[v]||0)+(target-(sim[k]||0))*w*w*dt)/(1+2*damping*w*dt);
+  return sim[k]=(sim[k]||0)+sim[v]*dt;
+}
+function shore(z){return .68*sin(z*.237)+.49*cos(z*.37)}
+function moisture(x,z){return 1-smooth(.45,2.52,x-shore(z))}
+function terrain(x,z){
+  const d=x-shore(z);
+  if(d< -1.07){
+    const q=-d,bar=q-3.65-1.14*sin(.54*z)-.48*cos(1.17*z);
+    const trough=q-6.8+.92*cos(.46*z+.8),along=.5+.5*sin(.64*z+.86*sin(.94*z));
+    const relief=(.088+.123*along)*exp(-.74*bar*bar)-(.09+.19*along)*exp(-.26*trough*trough)
+      +.072*sin(.68*x+.44*z)*cos(.36*x-.52*z);
+    return .05+.093*d+.018*sin(.9*x+.84*z)+smooth(1.07,2.83,q)*relief-.19*max(q-8,0);
+  }
+  // Two sinuous crests, each with a steep slip face and a longer shoulder.
+  const a=x-20.8+2.38*sin(.145*z)-.63*sin(.291*z+.54);
+  const b=x-36.7+3.04*sin(.135*z+.9)+1.54*cos(.267*z);
+  const h=5.87+1.64*cos(.205*z-.66)+.92*sin(.087*z+.63);
+  const k=6.36+1.81*sin(.19*z-1.39)+1.04*cos(.08*z);
+  const ridge=h*(smooth(-14.1,.44,a)-smooth(-.32,12.7,a));
+  const high=k*(smooth(-13.8,.33,b)-smooth(-.37,17.9,b));
+  const hollow=.56*sin(.32*z+.26*x)+.42*cos(.49*x-.186*z)+.12*sin(.7*z+.41*x);
+  const distant=5.2+2.98*cos(.22*x+.16*z)+1.52*sin(.36*x-.13*z);
+  return .05+.093*min(5,d)+.018*sin(.9*x+.84*z)+smooth(2.1,8.5,d)*
+    (ridge+high+.86+smooth(7,36,x)*1.77+hollow+smooth(41,58,x)*distant);
+}
+// The CPU supplies contact events. Keep the most recent packets if a
+// suspended tab resumes after a long frame. The GPU owns all fields.
+const cell=.012,waterSize=256,maxPackets=384;
+const packets=new Float32Array(maxPackets*16),probePads=new Float32Array(16);
+// Reserve a small separate pool for grains lifted by the moving surface.
+const spraySlots=4608,tracerSlots=512,dotSlots=spraySlots+tracerSlots;
+let queuedDots=0,packetCount=0,dotCursor=0,serial=0,flowTicks=0,resetFields=true,generation=0;
+function ground(x,z){
+  for(let i=0;i<16;i+=4){
+    if(clock-probePads[i+3]<.1&&hypot(x-probePads[i],z-probePads[i+1])<.039)
+      return terrain(x,z)+probePads[i+2];
+  }
+  return terrain(x,z);
+}
+function pulse(type,x,y,z,a,b,c,d,count=0,u=0,v=0){
+  if(packetCount>=maxPackets)return;
+  // Even on a long frame no two packets may write to the same GPU slot.
+  count=min(count,spraySlots-queuedDots);queuedDots+=count;
+  const dir=sim.yaw;
+  packets.set([x,y,z,type,a,b,c,d,sin(dir),cos(dir),u,v,
+    count,dotCursor,++serial&0xffffff,0],packetCount++*16);
+  dotCursor=(dotCursor+count)%spraySlots;
+}
+function press(x,z,r,depth,wet,skid=0,side=0,brake=false){
+  const {yaw,speed,surf,climb,drift}=sim;
+  const axial=brake?.61:mix(-.41,.47,surf)-.72*climb;
+  const across=side*(.49+.29*surf)+.34*sim.airflow+.87*drift;
+  const impulse=(wet?.44:1)*(.48+.104*speed+.35*skid);
+  pulse(0,x,0,z,r,depth,Number(wet),impulse,0,
+    cos(yaw)*across+sin(yaw)*axial,cos(yaw)*axial-sin(yaw)*across);
+}
+function kick(x,y,z,strength,wet,forward=false,side=0){
+  const spill=max(sim.climb,sim.crossing);
+  const count=round(min(156,strength*2.68*(1+.28*spill))*(1-.48*wet));
+  if(!count)return;
+  const angle=forward?atan2(-sim.vx,-sim.vz)+side*.98:sim.yaw-.33*sim.airflow;
+  pulse(1,x,y,z,strength,wet,side,Number(forward),count,angle);
+}
+function displaceWater(x,z,force){
+  const edge=waveEdge(z);
+  const wet=clamp((shore(z)+edge-x+.018)/.14);
+  if(!wet||force<=0)return;
+  const wing=(x-sim.x)*cos(sim.yaw)-(z-sim.z)*sin(sim.yaw)>0?1:-1;
+  const count=sim.speed>.32&&force>.35?min(256,round(58*wet*force*sim.speed)):0;
+  pulse(2,x,.056+.093*edge+.018*sin(.9*x+.84*z),z,wet*force,1,wing,0,count);
+}
+function runup(z,t){
+  const swell=1.84*t-.64*z+.38*sin(1.74*z)+.29*sin(.72*t+.7*z);
+  const pulse=.48+.073*sin(.67*t+.48*z)+.061*cos(1.17*t-.27*z);
+  return .04+pulse*sin(swell+.19*cos(swell))+.152*sin(2.18*t+1.47*z);
+}
+
+// Same shoreline, broken wave lip and shallow-water profile as surfaceAt.
+// Test each pad, since one may be under the wash while its mate hits sand.
+function waveEdge(z){
+  return runup(z,clock)+.046*sin(6.1*z+1.91*clock)+.021*cos(12*z-3.88*clock);
+}
+function padDepth(x,z){
+  const d=x-shore(z);
+  if(d>.90)return 0;
+  const rim=waveEdge(z)-d;
+  if(rim<=0)return 0;
+  const lip=.019*smooth(0,.069,rim)*(1-smooth(.08,.31,rim))*
+    (.86+.27*sin(z*25+clock*11)+.28*cos(z*17-clock*9));
+  return max(0,.093*rim+.0023*sin(18*z+9*d-3.4*clock)+lip+terrain(x,z)-ground(x,z));
+}
+function padSurface(wet,depth){
+  return depth>.003?(depth>.052?3:2):(wet>.51?1:0);
+}
+// One continuous respiratory cycle at 120 Hz. Phase zero starts the
+// out-breath at full inflation. Thermal load outlasts the effort of running.
+function restingBreath(){
+  return {phase:.75,hz:.40,effort:0,heat:.10,volume:.5,flow:0,depth:.002,
+    lift:0,flank:0,oral:false,mouth:0,gape:0,tongue:0};
+}
+function respiration(d){
+  const b=d.breath,run=smooth(.22,4.35,d.speed);
+  const load=clamp(.92*run+.29*d.climb+.12*d.slide+.12*d.scramble);
+  b.effort=mix(b.effort,load,1-exp(-dt*(load>b.effort?2.3:.38)));
+  // Normalised warmth, not a temperature in degrees. A wet coat cools
+  // faster and the waterline is cooler than the sheltered dune.
+  const sun=.065+.094*smooth(.4,9,d.x-shore(d.z));
+  const warmth=clamp(sun+.92*b.effort-.43*d.soak);
+  b.heat=mix(b.heat,warmth,1-exp(-dt*(warmth>b.heat?.41:.33+.85*d.soak)));
+  const working=smooth(.62,2.72,d.speed);
+  const recovery=.38+2.12*b.effort+.58*max(0,b.heat-.16);
+  const pace=clamp(.73*d.cadence+.27*recovery,1.1,3.58);
+  const target=mix(recovery,pace,working);
+  b.hz=mix(b.hz,target,1-exp(-dt*(target>b.hz?3.1:1.56)));
+  // Nudge the next exhale towards forepaw contact without restarting
+  // an inhale, skipping a breath, or changing phase when the dog stops.
+  const age=min(feet[0].down?feet[0].age:1,feet[1].down?feet[1].age:1);
+  const contact=working*(1-smooth(.01,.09,age));
+  const advance=b.hz*(1-.36*contact*sin(TAU*b.phase));
+  const prior=b.phase;
+  b.phase=(prior+advance*dt)%1;
+  const split=.54;
+  if(b.phase<prior)score?.breath(d,false,working>.45&&age<.084,1/b.hz);
+  if(prior<split&&b.phase>=split)score?.breath(d,true,false,1/b.hz);
+  const exhale=b.phase<split;
+  const angle=PI*(exhale?b.phase/split:1+(b.phase-split)/(1-split));
+  b.volume=.5+.5*cos(angle);
+  b.flow=sin(angle);
+  b.depth=.0022+.0026*b.effort+.0012*b.heat;
+  b.lift=b.depth*(2*b.volume-1);
+  b.flank=mix(b.flank,b.lift,1-exp(-dt*21));
+
+  // Opening and closing thresholds differ. The mouth stays open through
+  // several quieter breaths before the tongue retracts and the lips meet.
+  const demand=.54*b.effort+.59*b.heat+.18*smooth(.65,2.7,b.hz);
+  if(demand>.34)b.oral=true;
+  if(demand<.19)b.oral=false;
+  const opening=b.oral?.30+.70*smooth(.16,.81,demand):0;
+  b.mouth=mix(b.mouth,opening,1-exp(-dt*(opening>b.mouth?6.7:3.8)));
+  if(!b.oral&&b.mouth<.001)b.mouth=0;
+  b.gape=b.mouth*(.88+.11*b.flow+.01*(1-b.volume));
+  b.tongue=smooth(.105,.70,b.gape);
+}
+function dryOff(d){
+  // Use hysteresis across changes of support and passing sheets of foam.
+  let depth=padDepth(d.x,d.z);
+  for(const f of feet)if(f.down)depth=max(depth,padDepth(f.x,f.z));
+  d.depth=depth;
+  if(depth>.009){
+    d.outTime=0;
+    d.soak=mix(d.soak,1,dt*smooth(.009,.08,depth)*(2.6+.52*d.speed));
+    if(d.soak>.34)d.drenched=true;
+  }else{
+    d.soak*=exp(-dt*.096);
+    d.outTime+=dt;
+  }
+  if(d.drenched&&d.outTime>.23&&d.x-shore(d.z)>.38&&d.shakeAge>1.7){
+    d.shakeAge=0;d.shakePower=clamp(.55+.64*d.soak);
+    d.drenched=false;
+  }
+  d.shakeAge+=dt;
+  function twist(delay){
+    const t=d.shakeAge-delay;
+    return d.shakePower*smooth(0,.098,t)*(1-smooth(.46,.79,t))*sin(TAU*t*(4.74-.93*t));
+  }
+  const last=d.shakeHead;
+  d.shakeHead=twist(0);d.shakeChest=twist(.064);d.shakeHip=twist(.134);
+  if(d.shakeAge>.95)return;
+  if(depth<.01)d.soak*=exp(-dt*2.15);
+  if(Math.sign(last)!==Math.sign(d.shakeHead)&&d.shakeAge<.72)
+    score?.flick(d,Math.sign(d.shakeHead));
+  pulse(3,d.x,d.y,d.z,d.shakeAge,1,0,d.shakePower,8,sin(d.pitch));
+}
+function autoOff(){
+  autoRide=false;autoKeys=[];$('tour').setAttribute('aria-pressed',false);
+}
+function tour(){
+  if(autoRide){autoOff();run(false);return}
+  reset();run(true);autoRide=true;$('tour').setAttribute('aria-pressed',true);
+  say('おまかせ走行');
+}
+function autoDrive(){
+  const [x,z,style]=coastPath[sim.bend];
+  // The two diagonal legs of the course cross a slip face on foot.
+  // Aim uphill to compensate for the drift of the paws.
+  const ferry=clamp(atan2(-sim.drift,max(1.65,sim.speed)),-.40,.40);
+  const angle=wrap(atan2(x-sim.x,z-sim.z)-sim.yaw+ferry);
+  autoKeys.length=0;
+  // Account for the travel still in the steering spring. Ease off
+  // before the nose crosses the target instead of tapping opposite keys.
+  const remaining=angle-.093*sim.turn;
+  const steer=clamp(2.28*remaining,-1,1);
+  if(abs(angle)>.7)autoKeys.push('KeyS');
+  const turning=(style==='turn'||style==='carve')&&abs(angle)>.45&&abs(angle)<.82;
+  const gliding=(style==='glide'||style==='carve')&&clock-sim.bendStart<.46;
+  if(turning||gliding)autoKeys.push('Space');
+  return steer;
+}
+const topPace=4.72,cruisePace=3.01;
+function setPace(pace){
+  sim.pace=pace;
+  $('pace').style.setProperty('--speed',pace/topPace);
+  $('pace').toggleAttribute('data-running',pace>0);
+}
+function reset(){
+  autoOff();keys.clear();drag=null;
+  sim={pace:0,touchSteer:0,stop:null,edgeTurn:0,terrainPitch:0,terrainRoll:0,gallop:1,cadence:1.45,launch:0,compression:0,airflow:0,heave:0,accel:0,flick:0,haunch:0,hemL:0,hemR:0,x:startX,z:startZ,y:terrain(startX,startZ),vx:0,vz:0,speed:0,yaw:heading,surf:0,grade:0,turn:0,
+    curve:0,chestShift:0,hipShift:0,foreShift:0,crouch:0,
+    bankSide:0,stance:0,lead:0,climb:0,descent:0,crossing:0,drift:0,loss:0,scramble:0,slipAge:2,looseRun:0,
+    push:0,loin:0,ribs:0,dip:0,impact:0,baseR:0,baseL:0,foldR:0,foldL:0,
+    roll:0,pitch:0,gaze:0,neckBase:0,neckMid:0,atlasYaw:0,reach:0,nod:0,neckSway:0,neckRise:0,pullL:0,pullR:0,
+    aimL:0,aimR:0,pinL:0,pinR:0,rimL:0,rimR:0,prickL:0,prickR:0,drawL:0,drawR:0,phase:0,go:false,bend:0,bendStart:0,slide:0,ears:0,
+    bounce:0,skid:0,view:1,orbit:0,lift:0,follow:heading,
+    chase:1,framing:.28,camAngle:0,camDist:1.18,camH:.50,
+    pursuit:0,waterClose:0,lookAhead:0,surfArc:0,lower:0,panRate:0,gradeView:0,edgeEase:0,breath:restingBreath(),
+    attention:attention(),eyePan:0,eyeLift:0,
+    soak:0,depth:0,outTime:0,drenched:false,shakeAge:3,shakePower:0,shakeHead:0,shakeChest:0,shakeHip:0};
+  queuedDots=packetCount=dotCursor=flowTicks=0;generation++;probePads.fill(0);resetFields=true;
+  feet=Array.from({length:4},(_,i)=>({front:i<2,side:i%2?1:-1,down:false,flex:0,load:0,x:0,z:0,y:0,sink:0,age:0,scrape:0,toes:true}));
+  steps=0;clock=0;
+  feet.forEach(stride);
+  setPace(0);
+  $('ride').textContent='走り出す';
+  $('notice').style.opacity=0;
+}
+function run(on){
+  const d=sim;
+  if(on===d.go)return;
+  d.go=on;
+  setPace(on?cruisePace:0);
+  if(on){
+    d.stop=null;d.gallop=1;d.phase=.48;d.launch=1;
+    for(const f of feet){
+      f.rejoin=f.down?0:1;f.startLift=f.flex;
+      f.startX=f.x-d.x;f.startZ=f.z-d.z;
+    }
+  }else{
+    const wet=moisture(d.x,d.z);
+    d.stop={time:0,progress:0,vx:d.vx,vz:d.vz,slip:d.slide,speed:d.speed,
+      dirX:d.vx/max(.01,d.speed),dirZ:d.vz/max(.01,d.speed),
+      strength:clamp(d.speed/2.8,.07,1.12),
+      duration:(.21+.078*min(4.8,d.speed)+.104*d.slide)*(1-.34*wet)};
+    for(const f of feet){
+      f.startX=f.x-d.x;f.startZ=f.z-d.z;f.startLift=f.flex;f.support=f.down;
+      f.rejoin=0;
+    }
+  }
+  $('ride').textContent=on?'止まる':'走り出す';
+}
+// Measure the stance in horizontal metres. The downhill lane must extend
+// beyond the shoulder / hip even on a steep face. Leave room for the
+// body to slide past a biting pad before the next step takes the load.
+function lane(f){
+  const d=sim,side=-f.side*d.bankSide;
+  const brace=max(0,side)*d.stance;
+  return mix(.057*cos(d.terrainRoll),.094+.014*d.crossing,brace)
+    -.009*max(0,-side)*d.stance;
+}
+function stepTarget(f,forward,spread){
+  const a=sim.yaw,c=cos(a),s=sin(a);
+  const z=((f.front?.169:-.232)+forward)*cos(sim.terrainPitch);
+  const x=f.side*(lane(f)+spread*.84*cos(sim.terrainRoll))+.32*sim.flick*z;
+  return [s*z+c*x,c*z-s*x];
+}
+function imprint(f,wet,force,toes){
+  const s=sin(sim.yaw),c=cos(sim.yaw),x=f.x,z=f.z;
+  press(x,z,.029,force*(wet>.5?.55:.84),wet>.5,sim.slide,f.side,!!sim.stop);
+  if(toes)for(const j of [-1.5,-.5,.5,1.5]){
+    const toe=.064-.012*abs(j);
+    press(x+s*toe+c*j*.024,z+c*toe-s*j*.024,.014,force*1.13,wet>.5,sim.slide,f.side,!!sim.stop);
+  }
+}
+function touch(f,down,flex,effort,skid,forwardSpray){
+  const d=sim,wet=moisture(f.x,f.z),y=terrain(f.x,f.z);
+  const distance=hypot(f.x-f.prevX,f.z-f.prevZ);
+  if(down&&!f.down){
+    // Heel first, then transfer pressure through the pad into the toes.
+    f.age=0;f.scrape=0;f.toes=false;
+    imprint(f,wet,32*effort,false);
+    kick(f.x,y,f.z,(f.front?12:7)*effort,wet,forwardSpray,f.side);
+    if(wet>.75)displaceWater(f.x,f.z,effort);
+    score?.step(d,f,wet,padDepth(f.x,f.z),effort);steps++;
+    d.bounceRate=(d.bounceRate||0)-.095*effort;
+    // Absorb the front contact here. The poll and pinnae respond later.
+    if(f.front){
+      d.dipRate=(d.dipRate||0)+34*effort;
+      d.impact=clamp(d.impact+.93*effort,0,1.6);
+    }
+  }else if(down){
+    f.age+=dt;
+    if(!f.toes&&f.age>=.016){
+      f.toes=true;imprint(f,wet,47*effort,true);
+    }
+    // Emit only from the moving pads. A planted foot produces no phantom trail.
+    f.scrape+=distance;
+    if(f.scrape>.012&&skid>.075&&d.speed>.055){
+      const cuts=min(4,Math.ceil(distance/.012));
+      for(let k=1;k<=cuts;k++){
+        const t=k/cuts;
+        press(mix(f.prevX,f.x,t),mix(f.prevZ,f.z,t),.036+.01*skid,
+          (9+15*skid)*effort,wet>.5,skid,f.side,forwardSpray);
+      }
+      if(f.scrape>.023+.044*d.surf){
+        if(wet>.75)displaceWater(f.x,f.z,effort*.26);
+        kick(f.x,y,f.z,(5+14*skid)*(1-.43*d.surf)*effort,wet,forwardSpray,f.side);
+        f.scrape=0;
+      }
+    }
+  }else if(f.down&&d.speed>.12){
+    if(!f.front)d.pushRate=(d.pushRate||0)+42*f.load*(1+.29*d.climb);
+    const drive=f.front?5:18+7*d.speed+13*d.climb;
+    kick(f.x,y,f.z,drive*effort,wet,false,f.side);
+  }
+  f.down=down;
+  f.load=mix(f.load,down?effort:0,dt*(down?38:20));
+  f.flex=flex;
+  const sink=clamp(y-ground(f.x,f.z),-.006,.034);
+  f.sink=mix(f.sink,down?sink*.61:0,dt*(down?46:34));
+  f.raise=flex*(.027+(f.front?.055:.062)*sim.gallop);
+  f.y=y+.023-f.sink+f.raise;
+}
+function brace(f,i){
+  const d=sim,b=d.stop,q=b.progress;
+  // A supporting paw stays down until the opposite pair can take the load.
+  // The two forepaws gather first and the hind paws tuck in a fraction later.
+  const hold=f.support?(f.front?.10:.26):0;
+  const land=[.255,.34,.515,.615][i]+hold*.36;
+  const t=clamp((q-hold)/(land-hold));
+  const lift=(1-ease(t))*f.startLift+sin(PI*t)*(f.front?.225:.385)*b.strength;
+  const drag=pow(1-smooth(land,.985,q),1.18);
+  const reach=(f.front?.092:.043)*b.strength*drag*(1-.65*d.surf);
+  const [x,z]=stepTarget(f,reach,.009*b.strength*(f.front?1:.53)+.016*drag*b.slip);
+  // For the loaded foot, transfer only part of the body's movement into the sand.
+  const push=min(.051,hold*b.duration*b.speed*.43)*smooth(0,max(.01,hold),q);
+  f.x=d.x+mix(f.startX-push*b.dirX,x,ease(t));
+  f.z=d.z+mix(f.startZ-push*b.dirZ,z,ease(t));
+  const effort=(f.front?1.04:.83)*b.strength*(.32+.68*drag);
+  touch(f,t>=1||q<=hold,clamp(lift),effort,drag*b.strength,true);
+}
+function stride(f,i){
+  const d=sim;
+  f.prevX=f.x;f.prevZ=f.z;
+  f.approach=0;
+  if(!d.go){
+    if(d.stop){brace(f,i);return}
+    if(!f.down){
+      const [x,z]=stepTarget(f,0,0);
+      f.x=d.x+x;f.z=d.z+z;f.down=true;f.flex=0;
+    }
+    f.load*=.80;
+    f.sink=mix(f.sink,clamp(terrain(f.x,f.z)-ground(f.x,f.z),0,.034)*.61,dt*19);
+    f.y=terrain(f.x,f.z)+.023-f.sink;
+    return;
+  }
+  if(f.rejoin>0){
+    f.rejoin=max(0,f.rejoin-dt/.084);
+    const [x,z]=stepTarget(f,.044,0);
+    f.x=d.x+mix(x,f.startX,ease(f.rejoin));f.z=d.z+mix(z,f.startZ,ease(f.rejoin));
+    touch(f,!f.rejoin,f.startLift*ease(f.rejoin),.65,0,false);
+    return;
+  }
+  // Right hind, left hind, left fore, right fore. Two flights per stride.
+  // Interpolate offsets along the shorter arc when dropping to a trot.
+  const fast=d.gallop;
+  const lead=.11*d.lead;
+  const phase=(d.phase+2+mix([.5,0,0,.5][i],[.39+lead,-.50-lead,-lead,.89+lead][i],fast))%1;
+  const slide=d.slide;
+  // Bring the pad underneath the folded waist before the paw bears
+  // weight. Preserve its world position as the pelvis travels over it.
+  const free=fast*(1-.89*d.surf)*(1-.63*slide)*smooth(.1,2.25,d.speed);
+  // A longer, loaded downhill stance alternates with a short uphill tap.
+  // Keep the gait phase continuous when the slope changes sides.
+  const across=d.stance*(1-d.surf)*smooth(.1,1.4,d.speed);
+  const valley=max(0,-f.side*d.bankSide)*across;
+  const ridge=max(0,f.side*d.bankSide)*across;
+  // The outside pair bears more pressure. On a side slope preserve
+  // priority for the downhill pair, including when carving away from it.
+  const outside=-f.side*d.curve*(1-.79*across);
+  const plant=f.front?0:(.066+.017*d.climb)*free*(1-.28*valley-.49*ridge);
+  const duty=mix(.48,.213-.043*smooth(3.2,4.8,d.speed),fast)+.106*slide+.397*d.surf+.035*d.climb-.024*d.scramble
+    +.089*valley-.048*ridge+.022*outside;
+  const reach=clamp(.492*d.speed*duty/d.cadence,.018,.132)*(1-.78*d.surf)*
+    (1-.18*d.climb-.25*d.scramble-.31*valley-.17*ridge);
+  const balance=(f.front?.37*d.descent+.08*d.climb:.49*d.climb-.20*d.descent)
+    +.32*valley-.32*ridge+.27*outside;
+  const effort=(smooth(.03,1.54,d.speed)*.56+.44)*(1+balance+.28*d.scramble);
+  const liftOff=f.down&&phase>=duty&&phase<.83;
+  const landing=!f.down&&phase<f.phase;
+  if(liftOff){
+    const a=d.yaw,x=f.x-d.x,z=f.z-d.z;
+    f.takeoff=(x*sin(a)+z*cos(a))/cos(d.terrainPitch)-(f.front?.169:-.232);
+    f.width=(f.side*(x*cos(a)-z*sin(a)-.32*d.flick*(x*sin(a)+z*cos(a)))-lane(f))/cos(d.terrainRoll);
+    f.launchPhase=phase;
+  }
+  f.phase=phase;
+  if(landing||!f.down||liftOff){
+    const t=landing?1:clamp((phase-f.launchPhase)/(1-f.launchPhase));
+    // Feet continue behind the body after toe-off, fold under the belly,
+    // then reach past the landing position and sweep back into contact.
+    const u=ease(t);
+    const early=sin(PI*smooth(0,.46,t)),late=sin(PI*smooth(.48,1,t));
+    const gather=smooth(.46,.77,t)*(1-smooth(.83,1,t));
+    const arc=f.front?-.048*early+.056*late:-.090*early+.066*late+.091*gather;
+    const match=(1-duty)*min(1.18,d.speed/d.cadence);
+    const sweep=match*((1-t)*pow(t,14)-t*pow(1-t,14));
+    const lift=sin(PI*t)*(.77+.34*cos(TAU*t)+(f.front?-.10:.32)*sin(TAU*t))+
+      (f.front?0:.28*gather);
+    // Reach uphill with the carpus, then rake back before contact.
+    const dig=d.climb*(f.front?.046*late-.018*early:.025*gather);
+    f.approach=valley*(1-smooth(0,.29,t)+smooth(.66,.995,t));
+    const length=mix(f.takeoff,reach+plant,u)+free*((1-.24*d.climb-.40*ridge-.27*valley)*arc+sweep+dig);
+    // Pass the hind feet outside the folded forefeet instead of through them.
+    const pass=f.front?-.029*smooth(0,.11,t)*(1-smooth(.23,.45,t)):
+      .058*smooth(.52,.73,t)*(1-smooth(.87,1,t));
+    const spread=mix(f.width/.84,(.04*slide+.40*plant+.019*d.scramble+.013*max(0,outside))*(1-.89*valley-.73*ridge),u)
+      +pass*free*(1-.60*valley-.39*ridge)-.017*valley*sin(PI*t);
+    const [x,z]=stepTarget(f,length,spread);
+    f.x=d.x+x;f.z=d.z+z;
+    // Guide the hind pad outside its folded partner during a turn.
+    // Only a swinging paw changes lanes. A supporting pad stays planted.
+    if(!f.front&&t>.4){
+      const other=feet[i-2],dx=f.x-other.x,dz=f.z-other.z;
+      const fwd=dx*sin(d.yaw)+dz*cos(d.yaw);
+      const lateral=f.side*(dx*cos(d.yaw)-dz*sin(d.yaw));
+      const adjust=max(0,.059-lateral)*(1-smooth(.028,.095,abs(fwd)));
+      f.x+=adjust*cos(d.yaw)*f.side;f.z-=adjust*sin(d.yaw)*f.side;
+    }
+    const fold=mix(.63*sin(PI*t),lift,free)*(1-.88*d.surf)*(1-.48*slide);
+    const liftExtra=(f.front?.32*late:.24*gather)*d.climb+.27*d.scramble*sin(PI*t);
+    const carry=sin(PI*t)*(.21*ridge+.055*valley+.115*max(0,-outside));
+    touch(f,landing,max(0,fold+liftExtra+carry),effort,slide,false);
+  }else{
+    const wet=moisture(f.x,f.z);
+    const slip=mix(smooth(.1,.92,slide)*(.79-.26*wet),.97,d.surf);
+    const bite=valley*smooth(.034,.051,f.age)*(1-smooth(.067,.084,f.age))*(1-.8*d.loss);
+    const skid=(slip+(1-slip)*valley*.37)*(1-bite);
+    // Loose sand shears under the new contact, then the pad bites.
+    // The hind pad also shoves sand backwards in the last half of push-off.
+    const hold=smooth(.008+.022*valley,.050,f.age);
+    const sideways=d.drift*(1-hold*.94)*(1-.68*slip);
+    // Sand can shear under load. Let the toes dig in, then yield before
+    // the trunk overtakes the downhill paw. Keep forward thrust separate.
+    const c=cos(d.yaw),s=sin(d.yaw);
+    const span=f.side*((f.x-d.x)*c-(f.z-d.z)*s);
+    const acrossSpeed=d.vx*c-d.vz*s;
+    const give=valley*(1-smooth(.064,.084,span));
+    const shear=mix(acrossSpeed*slip+sideways,acrossSpeed,give)*(1-bite*smooth(.068,.086,span));
+    const rake=d.climb*(1-wet*.71)*(f.front?.26*(1-hold):.72*smooth(.12,.69,phase/duty));
+    const forward=(d.vx*s+d.vz*c)*skid-rake*(1-bite);
+    f.x+=dt*(c*shear+s*forward);
+    f.z+=dt*(c*forward-s*shear);
+    // Let excess stretch drag the paw through sand on a hard reversal.
+    const [x,z]=stepTarget(f,plant,0),ux=f.x-d.x-x,uz=f.z-d.z-z;
+    const length=hypot(ux,uz);
+    const limit=(f.front?.155:.152)*cos(d.terrainPitch)*(1-.26*d.surf-.14*slide);
+    if(length>limit){f.x-=ux*(1-limit/length);f.z-=uz*(1-limit/length)}
+    touch(f,true,0,effort*(.77+.23*sin(PI*clamp(phase/duty))),max(slide,slip,.38*d.crossing,.56*d.climb),false);
+  }
+}
+// Split gravity along and across the dog's heading. A traverse is still
+// a run. Only a run close to the fall line turns into a full downhill surf.
+function slopeRun(d,grade,bank,wet,slide,brake){
+  const running=d.go?smooth(.1,1.43,d.speed):0;
+  const transverse=abs(bank)/max(.001,hypot(bank,grade));
+  const dry=running*(1-.89*wet);
+  const across=dry*smooth(.04,.75,abs(bank))*smooth(.22,.89,transverse);
+  d.crossing=mix(d.crossing,across,dt*11);
+  // Keep the support frame when stopping on a bank. Drift and gait
+  // depend on running speed, while the two ground heights do not.
+  const stance=smooth(.014,.157,abs(bank))*smooth(.14,.65,transverse);
+  d.stance=mix(d.stance,stance,dt*15);
+  d.bankSide=mix(d.bankSide,clamp(bank/.22,-1,1),dt*14);
+  // Switch the leading pair gradually. The lower forepaw meets the
+  // sand before the chest drops, the lower hind paw finishes the push.
+  d.lead=mix(d.lead,max(0,d.bankSide)*d.stance,dt*6);
+  d.climb=mix(d.climb,smooth(.09,.82,grade)*running,dt*5.4);
+  d.descent=mix(d.descent,smooth(.09,.73,-grade)*running,dt*9);
+  // Loose pockets accumulate over distance, keeping the break and
+  // recovery repeatable on a given line without a periodic timer.
+  d.slipAge+=dt;
+  if(!slide&&!brake&&across>.26&&d.slipAge>.64){
+    d.looseRun+=d.speed*dt*across*(1+.27*sin(1.4*d.z+.83*d.x));
+    if(d.looseRun>1.62){
+      d.slipAge=0;d.looseRun=0;
+    }
+  }else if(across<.15)d.looseRun=max(0,d.looseRun-dt*1.7);
+  const t=d.slipAge;
+  d.loss=smooth(0,.105,t)*(1-smooth(.18,.36,t))*running;
+  d.scramble=smooth(.14,.29,t)*(1-smooth(.39,.65,t))*running;
+  const side=d.bankSide*d.crossing;
+  d.drift=mix(d.drift,-side*(1.17+1.96*d.loss-.73*d.scramble),dt*17);
+  return (1-.86*smooth(.43,.88,transverse))*smooth(.16,.71,-grade)*(1-wet);
+}
+// Signed lateral acceleration of the path, measured independently of
+// where the muzzle is pointing. Use a short steering lead on firm ground.
+// On loose sand a skidding dog cannot instantly lean into a new turn.
+function turnForce(d,oldX,oldZ){
+  const run=smooth(.25,1.45,d.speed);
+  const corner=(oldZ*d.vx-oldX*d.vz)/(dt*max(.8,hypot(oldX,oldZ)));
+  const steer=d.turn+d.edgeTurn;
+  const arc=d.speed*steer;
+  const follow=smooth(.05,.84,abs(steer))*(1-.65*d.crossing);
+  const accel=mix(arc,clamp(corner,-9,9),.51*follow);
+  const grip=(1-.26*d.slide)*(1-.33*d.surf);
+  spring('curve',run*grip*Math.tanh(accel/4.4),29,.81);
+}
+// Relative to the paw track. The load passes through the scapulae
+// first, then through the spine. Keep the pads in world space.
+function balanceBody(d){
+  const b=d.bankSide*d.stance,steep=smooth(.06,.53,abs(d.terrainRoll));
+  const side=clamp(d.curve+b*(.41+.46*steep),-1,1);
+  // A loaded outside forefoot catches the turn. A braking downhill
+  // foot supplies the same support while traversing a dune.
+  const pad=(i)=>feet[i].down?min(1,feet[i].load):0;
+  const front=max(0,side*(pad(0)-pad(1)));
+  const hind=max(0,side*(pad(2)-pad(3)));
+  const slip=d.loss*(1-.28*d.scramble);
+  const uphill=b*(.012+.015*steep-.045*slip+.012*d.scramble);
+  const lateral=clamp(uphill+.058*d.curve*(1-.15*abs(b)),-.054,.054);
+  spring('chestShift',lateral+.007*front*side,22+7*front,.79);
+  spring('hipShift',.78*d.chestShift+.005*hind*side,19+6*hind,.83);
+  // Move forward on the climb. Sit behind the feet to brake the descent.
+  spring('foreShift',.031*d.climb-.029*d.descent-.013*d.compression,17,.85);
+  const catchLoad=.009*front+.005*hind;
+  spring('crouch',.011*abs(d.curve)+.011*abs(b)*steep+.016*d.loss+catchLoad,29,.74);
+}
+function physics(){
+  const d=sim;
+  clock+=dt;
+  const steering=autoRide?autoDrive():0;
+  if(clock>noticeUntil)$('notice').style.opacity=0;
+  const wet=moisture(d.x,d.z),key=k=>keys.has(k)||autoKeys.includes(k)?1:0;
+  const stick=autoRide?steering:clamp(d.touchSteer+key('ArrowLeft')+key('KeyA')-key('ArrowRight')-key('KeyD'),-1,1);
+  const slide=d.go?key('Space'):0,boost=key('KeyW')||key('ArrowUp'),slow=key('KeyS')||key('ArrowDown');
+  const pace=d.go?(slow?.78:boost?topPace:d.pace):0;
+  const brake=slow||(d.go&&pace<=1.05);
+  const speed0=d.speed,oldX=d.vx,oldZ=d.vz;
+  spring('turn',stick*(1.78+.62*slide),15);
+  const yawBefore=d.yaw;
+  if(d.go)d.yaw+=d.turn*dt;
+  // Let the haunches swing out even during a straight braking slide.
+  if(slide&&!d.braking){d.driftDir=stick||Math.sign(sin(clock*2.1))||1;d.driftTime=0}
+  d.braking=slide;
+  d.driftTime=(d.driftTime||0)+dt;
+  const flick=slide?d.driftDir*exp(-d.driftTime*2.65):0;
+  spring('flick',flick,17,.47);
+  const c=cos(d.yaw),s=sin(d.yaw);
+  const slopeX=(terrain(d.x+.06,d.z)-terrain(d.x-.06,d.z))/.12;
+  const slopeZ=(terrain(d.x,d.z+.06)-terrain(d.x,d.z-.06))/.12;
+  // Cross the lip on foot, then ride the fall line. Tilting across the
+  // slope bleeds speed. Release the slide to carve back onto the chosen line.
+  const grade=s*slopeX+c*slopeZ,bank=c*slopeX-s*slopeZ;
+  d.grade=mix(d.grade,grade,dt*11);
+  // Project stride length up the slope. The cross-slope support frame
+  // is solved separately so the trunk can lean into the hill.
+  d.terrainPitch=mix(d.terrainPitch,atan2(grade,1),dt*26);
+  d.terrainRoll=mix(d.terrainRoll,atan2(bank,sqrt(1+grade*grade)),dt*26);
+  const downhill=slopeRun(d,grade,bank,wet,slide,brake);
+  const surfing=d.go&&!brake?downhill*smooth(1,2.8,d.speed):0;
+  d.surf=mix(d.surf,surfing,dt*(surfing>d.surf?7.8:3.5));
+  const glide=d.surf;
+  const slideGoal=clamp(slide*.91+abs(d.turn)*d.speed*.056+.88*glide);
+  d.skid=mix(d.skid,slideGoal,dt*8);
+  const traction=mix(5.2,8.25,wet)*(1-.79*d.skid);
+  const gravity=(1-wet*.7)*min(1,d.speed)*(brake?1:3.3+4.3*glide);
+  const carve=clamp(bank,-1,1)*gravity*(.12+.37*glide+.49*slide);
+  const fall=clamp(grade,-.95,.83)*gravity;
+  // The sand gives way on each push. A longer time constant on the
+  // uphill drive bleeds speed over several strides rather than at the lip.
+  const drag=d.climb*(1-wet*.66);
+  const drive=max(0,pace*(1-.258*drag-.105*d.loss)-fall/traction);
+  const lateral=d.drift*(1-.65*slide)-carve/traction;
+  if(d.stop){
+    const b=d.stop;
+    b.time+=dt;b.progress=clamp(b.time/b.duration);
+    const speed=pow(1-b.progress,1.22);
+    d.vx=b.vx*speed;d.vz=b.vz*speed;
+  }else if(d.go){
+    const push=((d.push-.24)*.75-.26*d.dip)*drag;
+    const thrust=(drive-s*d.vx-c*d.vz)*traction*(1-.39*drag)+push*6;
+    const shear=(lateral-c*d.vx+s*d.vz)*traction;
+    d.vx+=dt*(s*thrust+c*shear);
+    d.vz+=dt*(c*thrust-s*shear);
+    const cap=7.35/max(7.35,hypot(d.vx,d.vz));
+    d.vx*=cap;d.vz*=cap;
+  }else{
+    d.vx=d.vz=0;
+  }
+  d.x+=d.vx*dt;d.z+=d.vz*dt;
+  const lo=shore(d.z)-.53;
+  // Ease the turn back onto the beach. Adding a hard boundary turn
+  // to the player's own input whips the camera around at the waterline.
+  let avoid=0;
+  if(d.go&&(d.x<lo||d.x>47||abs(d.z)>68)){
+    const desired=d.x<lo?PI*.5:d.x>47?-PI*.5:d.z>0?PI:0;
+    avoid=clamp(wrap(desired-d.yaw)/dt,-4,4);
+  }
+  d.edgeTurn=d.go?mix(d.edgeTurn,avoid,dt*16):0;
+  if(d.go)d.yaw=yawBefore+clamp(d.turn+d.edgeTurn,-2.64,2.64)*dt;
+  d.x=clamp(d.x,lo-.075,47.15);d.z=clamp(d.z,-68.1,68.1);
+  d.speed=hypot(d.vx,d.vz);
+  turnForce(d,oldX,oldZ);
+  const normalSpeed=d.vx*c-d.vz*s-1.72*d.flick;
+  d.slide=clamp((abs(normalSpeed-.67*d.drift)*.33+.58*d.skid+.31*d.loss)*smooth(0,.9,d.speed));
+  const stopT=d.stop?.progress??1;
+  const stopLoad=d.stop?d.stop.strength*smooth(.05,.31,stopT)*(1-smooth(.43,.96,stopT)):0;
+  spring('compression',stopLoad,27,.54);
+  const runAmt=smooth(.07,1.1,d.speed)*(d.stop?1-smooth(0,.36,stopT):1);
+  d.launch=max(0,d.launch-dt*3.3);
+  d.cadence=(1.45+min(d.speed,4.95)*.43)*(1-.41*glide)*(1+.75*(1-cos(d.terrainPitch))*(1-glide))*(1+.17*d.climb+.42*d.scramble+.08*d.crossing);
+  // Bound the phase offset rate: even when braking the foot never runs backwards.
+  if(d.go){
+    const desired=max(d.launch,smooth(1.02,2.39,d.speed)+.34*d.climb*smooth(1.1,1.86,d.speed));
+    d.gallop+=clamp(clamp(desired)-d.gallop,-dt*1.73,dt*1.73);
+    d.phase=(d.phase+dt*d.cadence)%1;
+  }
+  const wave=TAU*d.phase;
+
+  feet.forEach(stride);
+  balanceBody(d);
+  // Positive impulse travels from the toe through the loin. The rib cage
+  // receives it after the pelvis and also takes the negative forefoot load.
+  spring('push',0,41,.55);
+  spring('loin',d.push,47,.72);
+  spring('ribs',d.loin,39,.72);
+  spring('dip',0,48,.53);
+  // Follow the two hind thighs independently under load. These offsets
+  // move the underlying muscle rings. Fibre response is integrated in comb.
+  const support=feet[2].load-feet[3].load;
+  spring('haunch',clamp(.79*support+.44*(feet[3].flex-feet[2].flex),-1,1),32,.68);
+  for(let i=2;i<4;i++){
+    const f=feet[i];
+    spring(i===2?'hemL':'hemR',.81*f.flex-.68*f.load+.22*d.compression,24,.55);
+  }
+  if(d.stop&&stopT===1)d.stop=null;
+  const angle=atan2(grade,1);
+  spring('pitch',angle+.072*cos(wave+.22)*runAmt*(1-.64*glide)+.091*d.slide-.089*d.compression-.105*d.climb-.053*d.dip+.038*d.ribs,28);
+  // Counter the bank in world space. Yield briefly on a washout and
+  // lean back uphill as the downhill paw catches again.
+  const brace=d.stance*d.bankSide;
+  const lean=mix(atan2(bank,sqrt(1+grade*grade)),0,d.stance)
+    +brace*(-.096+.198*d.loss-.091*d.scramble);
+  const shift=-.355*d.curve-.20*d.flick+.068*d.slide*sin(wave);
+  spring('roll',lean+shift*(1-.28*abs(brace)),19,.67);
+  d.y=terrain(d.x,d.z);
+
+  const b0=d.bounce;
+  spring('bounce',runAmt*(1-.66*glide)*(.006+.005*cos(wave-1.45)-.013*cos(2*wave-.47))-.022*d.slide+.034*min(1,grade*grade+bank*bank*(1-.62*d.stance))-.031*d.climb-.016*d.loss-.014*d.compression,36,.56);
+  const accel=clamp((d.speed-speed0)/dt,-12,12);
+  d.airflow=clamp(-.33*normalSpeed-.11*d.turn,-1.18,1.18);
+  d.heave=clamp((b0-d.bounce)*49-.024*accel,-.52,.67);
+  d.accel=accel;
+  respiration(d);dryOff(d);
+  orient(d,wave,runAmt);
+  animateEars(d,runAmt,accel);
+  if(++flowTicks%2===0&&d.y>3.8){
+    const gust=smooth(.03,.87,sin(clock*1.94+.26*d.z))*smooth(3.8,8.6,d.y);
+    if(gust>.05)pulse(4,d.x,d.y,d.z,gust,0,0,0,Math.ceil(gust*6));
+  }
+  if(autoRide){
+    const [x,z]=coastPath[d.bend];
+    if(hypot(x-d.x,z-d.z)<1.09){
+      d.bend=(d.bend+1)%coastPath.length;
+      d.bendStart=clock;
+    }
+  }
+  followDog(d,slopeX,slopeZ);
+  if(flowTicks%4===0)score?.update(d);
+}
+
+// Follow the direction of travel at the physics rate. The shoulder line
+// can move inside this frame without steering it at each footfall.
+function followDog(d,slopeX=0,slopeZ=0){
+  const chase=Number(d.view===1);
+  const run=smooth(.18,2.8,d.speed),dash=smooth(3.2,5.1,d.speed);
+  d.chase=mix(d.chase,chase,dt*6.5);
+  const ease=rate=>1-exp(-dt*rate);
+  // A single lag defines both the rear arc and which side needs room.
+  // Short taps barely move the aim. The sign is also valid across +/-pi.
+  const gap=wrap(d.yaw-d.follow);
+  // A forced heading correction at the map edge can oppose the stick.
+  // Give that correction a longer settling time and less lateral travel.
+  const edge=smooth(.12,2,abs(d.edgeTurn));
+  d.edgeEase=mix(d.edgeEase,edge,ease(edge>d.edgeEase?16:4));
+  const gain=mix(16.9,8.7,d.edgeEase);
+  d.panRate=mix(d.panRate,gain*gap,ease(mix(53,27,d.edgeEase)));
+  d.follow+=d.panRate*dt;
+  const lead=clamp(d.panRate/1.7,-1,1)*smooth(.08,.51,abs(d.panRate));
+  d.lookAhead=mix(d.lookAhead,lead*run*chase*(1-.64*d.edgeEase),ease(4.7));
+  const follow=[2.08,0,1.53,PI][d.view]+d.orbit;
+  d.camAngle+=clamp(wrap(follow-d.camAngle)*ease(5.1),-dt*3.8,dt*3.8);
+
+  // Choose the distance from sustained speed and terrain. Braking, a
+  // steering reversal or a single wave should not start a second zoom.
+  d.pursuit=mix(d.pursuit,run,ease(.92));
+  const beach=1-smooth(1.1,4.2,d.x-shore(d.z));
+  d.waterClose=mix(d.waterClose,beach*d.pursuit,ease(1.27));
+  // Open the rear arc along the water only on a sustained turn.
+  // No automatic sweep on a straight or when the surf pushes us back.
+  const shoreTurn=smooth(.20,.84,d.waterClose)*smooth(.07,.66,abs(d.lookAhead));
+  d.surfArc=mix(d.surfArc,d.lookAhead*shoreTurn*(1-d.edgeEase),ease(6.6));
+  d.framing=mix(d.framing,chase*(.28+.13*run+.16*dash),ease(3.4));
+  const range=1.18-.036*d.pursuit-.092*d.waterClose+.077*d.climb+.065*d.crossing;
+  const height=.50-.051*d.pursuit-.075*d.waterClose+.05*d.climb+.028*d.crossing;
+  const distance=[1.37,range,1.36,1.045][d.view]+(chase?0:d.speed*.033);
+  d.camDist=mix(d.camDist,distance,ease(3.1));
+  d.camH=mix(d.camH,[.525,height,.45,.43][d.view]+d.lift,ease(3.6));
+  const lower=.048*d.climb+.046*d.crossing+.042*run+.022*d.waterClose
+    +.033*smooth(.06,.26,d.grade)*(1-d.climb);
+  d.lower=mix(d.lower,lower,ease(4.5));
+  // Average the slope in the viewing direction. The clearance check
+  // in scene() still takes precedence at the top of a dune.
+  const a=cameraYaw(d);
+  const grade=slopeX*sin(a)+slopeZ*cos(a);
+  d.gradeView=mix(d.gradeView,grade,ease(5.4));
+}
+const coastHeight=`
+// Continuous sand bars and deeper gaps beneath incoming wave sets.
+// This is the same height function for the ground, water and compute passes.
+fn offshore(x:f32,z:f32,q:f32)->f32{
+  let bar=q-3.65-1.14*sin(.54*z)-.48*cos(1.17*z);
+  let trough=q-6.8+.92*cos(.46*z+.8);
+  let along=.5+.5*sin(.64*z+.86*sin(.94*z));
+  let relief=(.088+.123*along)*exp(-.74*bar*bar)
+    -(.09+.19*along)*exp(-.26*trough*trough)
+    +.072*sin(.68*x+.44*z)*cos(.36*x-.52*z);
+  return smoothstep(1.07,2.83,q)*relief-.19*max(q-8.,0.);
+}
+fn bottomAt(x:f32,z:f32,d:f32)->f32{
+  var y=.05+.093*min(5.,d)+.018*sin(.9*x+.84*z);
+  if(d< -1.07){y+=offshore(x,z,-d);}
+  return y;
+}
+fn runup(z:f32,t:f32)->f32{
+  let swell=1.84*t-.64*z+.38*sin(1.74*z)+.29*sin(.72*t+.7*z);
+  let pulse=.48+.073*sin(.67*t+.48*z)+.061*cos(1.17*t-.27*z);
+  return .04+pulse*sin(swell+.19*cos(swell))+.152*sin(2.18*t+1.47*z);
+}
+fn swash(z:f32,t:f32)->f32{
+  return runup(z,t)+.046*sin(6.1*z+1.91*t)+.021*cos(12.*z-3.88*t);
+}
+fn shore(z:f32)->f32{return .68*sin(z*.237)+.49*cos(z*.37);}
+fn sand(p:vec2f)->f32{
+  var x=p.x; var z=p.y;
+  var d=x-shore(z);
+  if(d<2.1){return bottomAt(x,z,d);}
+  // Two sinuous crests, each with a steep slip face and a longer shoulder.
+  var a=x-20.8+2.38*sin(.145*z)-.63*sin(.291*z+.54);
+  var b=x-36.7+3.04*sin(.135*z+.9)+1.54*cos(.267*z);
+  var h=5.87+1.64*cos(.205*z-.66)+.92*sin(.087*z+.63);
+  var k=6.36+1.81*sin(.19*z-1.39)+1.04*cos(.08*z);
+  var ridge=h*(smoothstep(-14.1,.44,a)-smoothstep(-.32,12.7,a));
+  var high=k*(smoothstep(-13.8,.33,b)-smoothstep(-.37,17.9,b));
+  var hollow=.56*sin(.32*z+.26*x)+.42*cos(.49*x-.186*z)+.12*sin(.7*z+.41*x);
+  var distant=5.2+2.98*cos(.22*x+.16*z)+1.52*sin(.36*x-.13*z);
+  return bottomAt(x,z,d)+smoothstep(2.1,8.5,d)*
+    (ridge+high+.86+smoothstep(7.,36.,x)*1.77+hollow+smoothstep(41.,58.,x)*distant);
+}`;
+const shared=`
+diagnostic(off, derivative_uniformity);
+struct View {
+  eye: vec3f, time: f32,
+  dog: vec3f, pace: f32,
+  basis: mat3x3f,
+  lens: vec2f, viewport: vec2f,
+  wind: vec3f, wobble: f32,
+  eyeShift: vec2f, spare: f32, screen: f32,
+  depthPass: u32, layers: f32, reflection: f32, reserved: u32,
+  pads:array<vec4f,4>,
+}
+@group(0) @binding(0) var<uniform> view: View;
+@group(0) @binding(1) var repeatLinear: sampler;
+@group(0) @binding(2) var track: texture_2d<f32>;
+@group(0) @binding(3) var sunDepth: texture_depth_2d;
+@group(0) @binding(4) var grainMap: texture_2d<f32>;
+@group(0) @binding(5) var rings: texture_2d<f32>;
+@group(0) @binding(7) var reflectedCoat: texture_2d<f32>;
+var<private> fragCoord: vec4f;
+fn lightClip(p:vec3f)->vec4f{
+  let v=shadeCoord(p);
+  return vec4f(v.x,-v.y,v.z*.5+.5,1.);
+}
+// Low sun over the sea, just to the right of the first descent.
+const sun=normalize(vec3f(-.91,.517,-.154));
+const lightX=normalize(vec3f(sun.z,0.,-sun.x));
+fn shadeCoord(p:vec3f)->vec3f{
+  var v=p-view.dog;
+  return vec3f(dot(v,lightX),dot(v,cross(sun,lightX)),-dot(v,sun))*.625;
+}
+fn sat(x:f32)->f32{return clamp(x,0.,1.);}
+// All directions point from the surface to the source or the view.eye.
+// Keep the light, reflected sky and HDR shoulder common to every material.
+fn edge5(cosine:f32)->f32{
+  var e=1.-sat(cosine); var e2=e*e;
+  return e2*e2*e;
+}
+fn fresnel(f0:f32, cosine:f32)->f32{return f0+(1.-f0)*edge5(cosine);}
+fn waterFresnel(cosine:f32)->f32{return fresnel(.0204,cosine);}
+fn bisector(v:vec3f)->vec3f{
+  var h=sun+v;
+  return h*inverseSqrt(max(.000001,dot(h,h)));
+}
+// Isaro Ocean.h, adapted to a tilted local frame. Evaluate the density
+// of reflecting facet slopes, with masking of grazing light and view.
+fn facetSun(n:vec3f, v:vec3f, variance:vec2f, f0:f32)->f32{
+  var h=bisector(v);
+  var nh=max(.035,dot(n,h)); var nv=max(.001,dot(n,v)); var nl=sat(dot(n,sun));
+  var axis=normalize(cross(n,select(vec3f(0,0,1),vec3f(1,0,0),abs(n.z)>.97)));
+  var tilt=vec2f(dot(h,axis),dot(h,cross(n,axis)))/nh;
+  var nh2=nh*nh;
+  var pdf=exp(-.5*dot(tilt,tilt/variance))/
+      (6.2831853*sqrt(variance.x*variance.y)*nh2*nh2);
+  var sigma=variance.x+variance.y;
+  var eyeMask=nv+sqrt(nv*nv+sigma*(1.-nv*nv));
+  var sunMask=2.*nl/(nl+sqrt(nl*nl+sigma*(1.-nl*nl)));
+  return .5*fresnel(f0,dot(sun,h))*pdf*sunMask/eyeMask;
+}
+// Rough diffuse backscatter increases towards a low sun behind the view.eye.
+fn diffuseView(n:vec3f, v:vec3f, rough:f32)->f32{
+  var lh=dot(sun,bisector(v));
+  var grazing=.5+2.*rough*lh*lh;
+  return mix(1.,grazing,edge5(dot(n,sun)))*mix(1.,grazing,edge5(dot(n,v)));
+}
+
+// Roughness broadens the solar reflection and masks the sky grazing term.
+fn filmWeight(nv:f32, film:f32, polish:f32, sigma:f32)->f32{
+  let F=waterFresnel(sqrt(nv*nv+sigma));
+  return mix(fresnel(.044,nv)*(.084+.48*polish),F,film);
+}
+// The mirror pass draws the moving body into a transparent, premultiplied
+// texture. Broaden the reflection with distance, breaking it at a paw rim.
+fn shorelineMirror(sky:vec3f, perturb:vec2f, distance:f32, amount:f32)->vec3f{
+  if(view.reflection*amount<.001||distance>2.){return sky;}
+  let spread=.003+.011*distance;
+  let uv=fragCoord.xy/view.viewport+perturb*vec2f(.046,-.067);
+  let dx=vec2f(.51*spread,0.);let dy=vec2f(0.,1.35*spread);
+  let inside=1.-smoothstep(.465,.499,max(abs(uv.x-.5),abs(uv.y-.5)));
+  let image=.36*textureSampleLevel(reflectedCoat,repeatLinear,uv,0.)+
+     .16*(textureSampleLevel(reflectedCoat,repeatLinear,uv+dx,0.)+
+          textureSampleLevel(reflectedCoat,repeatLinear,uv-dx,0.)+
+          textureSampleLevel(reflectedCoat,repeatLinear,uv+dy,0.)+
+          textureSampleLevel(reflectedCoat,repeatLinear,uv-dy,0.));
+  return sky+inside*view.reflection*amount*(1.-smoothstep(1.,2.,distance))*(image.rgb*.83-sky*image.a);
+}
+fn field(p:vec2f)->f32{return textureSample(grainMap,repeatLinear,p).r;}
+// Coastal aerosol scattering, looking along the camera ray.
+fn forwardMist(ray:vec3f)->f32{
+  let mu=clamp(dot(ray,sun),-1.,1.);
+  return .106/pow(max(.074,1.51-1.43*mu),1.43);
+}
+fn airHaze(ray:vec3f)->vec3f{
+  let mu=dot(sun,ray);
+  return vec3f(.48,.635,.764)+vec3f(.04,.062,.087)*mu*mu
+    +vec3f(.87,.649,.414)*forwardMist(ray);
+}
+fn atmosphere(d:vec3f)->vec3f{
+  var h=max(d.y,0.);
+  var g=max(0.,dot(sun,d));
+  // Approximate Rayleigh colour and a forward lobe for coastal haze.
+  var rayleigh=.75*(1.+g*g);
+  let mie=2.81*forwardMist(d);
+  var c=mix(vec3f(.803,.835,.858),vec3f(.176,.406,.635)*(.82+.16*rayleigh),1.-exp(-h*5.6));
+  return c+vec3f(1.,.768,.521)*(.113*mie+.55*pow(g,96.)+3.8*pow(g,1660.));
+}
+fn hash(p:vec2f)->f32{
+  var t=fract(p.xyx*vec3f(.1031,.1030,.0973));t+=vec3f(dot(t,t.yzx+vec3f(33.33)));
+  return fract((t.x+t.y)*t.z);
+}
+fn noise(p:vec2f)->f32{
+  var i=floor(p); var f=fract(p);f=f*f*(vec2f(3.)-2.*f);
+  return mix(mix(hash(i),hash(i+vec2f(1,0)),f.x),mix(hash(i+vec2f(0,1)),hash(i+vec2f(1.)),f.x),f.y);
+}
+fn fbm(input_p:vec2f)->f32{var p=input_p;
+  var v=0.; var a=.53;
+  for(var i=0;i<5;i++){
+    v+=noise(p)*a;p=mat2x2f(1.83,1.05,-1.05,1.83)*p+vec2f(2.1);a*=.5;
+  }
+  return v;
+}
+fn project(p:vec3f)->vec4f{
+  var v=(p-view.eye)*view.basis;
+  return vec4f(v.xy/view.lens,v.z*1.000095-.0195,v.z);
+}
+fn shade(p:vec3f)->f32{
+  var q=shadeCoord(p)*.5+vec3f(.5);
+  if(max(abs(q.x-.5),abs(q.y-.5))>.495||q.z>1.){return 1.;}
+  var sum=0.;
+  for(var i=-1;i<=1;i++){for(var j=-1;j<=1;j++){
+    var d=textureLoad(sunDepth,vec2i((q.xy+vec2f(vec2i(i,j))*.00116)*1024.),0);
+    sum+=smoothstep(-.0017,.0017,d-q.z+.0012);
+  }
+  }return sum/9.;
+}
+${coastHeight}
+fn mark(p:vec2f)->f32{
+  var near=abs(p-view.dog.xz);
+  var fade=1.-smoothstep(2.78,3.04,max(near.x,near.y));
+  return (textureSampleLevel(track,repeatLinear,(p/.012+vec2f(.5))/512.,0.).r)*fade;
+}
+fn fog(c:vec3f, d:f32)->vec3f{return mix(c,vec3f(.759,.797,.846),1.-exp(-d*.0086));}
+fn quartzFlash(facet:vec3f,v:vec3f)->f32{
+  let aligned=sat(dot(reflect(-sun,facet),v));
+  // A finite solar disc with a softer shoulder for the facets on either side.
+  let delta=1.-aligned;
+  return (1.-smoothstep(.00034,.0027,delta))+.16*(1.-smoothstep(.001,.008,delta));
+}
+fn finish(input_c:vec3f)->vec3f{var c=input_c;
+  var t=fragCoord.xy;
+  // Input palettes are display-referred. Blend a fitted ACES shoulder
+  // in linear light to hold detail in white fur, breaking foam and glints.
+  c=max(c,vec3f(0.));
+  var x=c*c*.93;
+  var film=sqrt(clamp((x*(2.51*x+vec3f(.03)))/(x*(2.43*x+vec3f(.59))+vec3f(.14)),vec3f(0.),vec3f(1.)));
+  c=mix(min(c,vec3f(1.)),film,.66);
+  c=mix(vec3f(dot(c,vec3f(.26,.65,.09))),c,.884);
+  return (c-vec3f(.39))*1.037+vec3f(.385+(hash(t)-.5)*.005);
+}`;
+const coatFlow=`
+var<private> center: vec3f;
+var<private> outward: vec3f;
+var<private> forward: vec3f;
+var<private> pigment: vec4f;
+var<private> cellUV: vec2f;
+var<private> grain: vec4f;
+var<private> follicles: vec3f;
+var<private> bundle: vec3f;
+var<private> pos: vec3f;
+var<private> norm: vec3f;
+var<private> color: vec3f;
+var<private> strand: vec3f;
+var<private> st: vec2f;
+var<private> shell:f32;
+var<private> driftTip:vec3f;
+
+fn groom(n:vec3f, t:f32, seed:f32)->vec3f{
+  var f=normalize(forward); var up=vec3f(0.,1.,0.);
+  var side=normalize(cross(up,f));
+  var loft=grain.w;
+  var density=follicles.x;
+  var guard=smoothstep(.933,.999,seed)*smoothstep(.006,.018,pigment.w);
+  let shortCoat=1.-smoothstep(.04,.11,loft);
+  bundle=mix(vec3f(density,follicles.z,guard),vec3f(.5,0.,0.),shortCoat*.66);
+  // Neighbouring follicles share a tuft. Phase and colour stay attached
+  // to the mesh even as the body rolls over the bank.
+  var uv=cellUV;
+  var tuft=sin(uv.x*1.19+.37*uv.y+1.2*sin(uv.y*.72))*.59
+    +.34*cos(.32*uv.y-.58*uv.x);
+  var run=min(1.,view.pace*.38);
+  var wave=sway.w;
+  var lay=side*sway.x+up*sway.y-f*sway.z;
+  var gust=side*(sway.x*.82)+up*(.44*wave+.33*sway.y)-f*.24*run;
+  var curl=cross(n,grain.xyz);
+  var flexibility=smoothstep(.003,.023,pigment.w);
+  var comb=grain.xyz+curl*(.225*tuft+.19*(seed-.5)+.68*follicles.y*(1.36-.63*t)
+      +.23*follicles.z+.44*guard*tuft)
+    +flexibility*(lay*.48+gust*t*(.49+.53*loft));
+  comb-=n*dot(n,comb);
+  // Differentiate the actual bent strand including the change of its
+  // comb direction with height. Both the shells and ribbons sample T.
+  var dc=gust*flexibility*(.49+.53*loft)-.2835*follicles.y*curl;
+  dc-=n*dot(n,dc);
+  var inv=inverseSqrt(.37+dot(comb,comb)*.53);
+  comb*=inv;
+  dc=inv*(dc-.53*comb*dot(comb,dc));
+  var len=pigment.w*(1.-.24*shortCoat)*(.61+.54*seed+.29*guard)*(.68+.51*density+.19*tuft+.089*wave);
+  var rise=.6+.63*loft+.17*wave+.32*guard+.22*(density-.5);
+  var droop=.33+.21*loft;
+  var bend=comb*(.63+.71*t)+dc*t*(.63+.355*t)+side*((seed-.5)*.32)*t;
+  // A clamped cubic keeps the root fixed and lets the mid-length flex.
+  // Evaluate the derivative for the highlight on the bent tip as well.
+  let wind=driftTip*flexibility*(.83+.34*seed);
+  strand=normalize(n*(rise-2.*droop*t)+bend+t*(2.96-1.44*t)*wind);
+  norm=normalize(n+.23*comb+.39*t*wind+curl*(.105*tuft+.22*follicles.y)*(1.-.76*shortCoat));
+  return len*t*(n*(rise-droop*t)+comb*(.63+.355*t)+side*((seed-.5)*.16*t)+wind*t*(1.48-.48*t));
+}`;
+const coatLight=`
+// Light reaching a fibre falls off with the amount of fur above it.
+// Thin ends lose pigment, and sun from behind crosses a shorter path
+// through the guard hairs than the dense undercoat.
+fn fibre(base:vec3f, height:f32)->vec3f{
+  var ridge=bundle.x; var guard=bundle.z;
+  var tip=smoothstep(.29,1.,height);
+  var keratin=mix(base,vec3f(1.,.91,.73),tip*(.14+.13*guard));
+  // Neighbouring locks mask the sky in a parting. Tips see the open sky.
+  let parted=smoothstep(.14,.89,ridge);
+  var under=mix(.61+.24*parted,1.10,smoothstep(.02,.92,height));
+  return keratin*under*(.926+.135*ridge+.063*bundle.y);
+}
+fn kajiyaKay(T:vec3f, L:vec3f, V:vec3f, gloss:f32)->vec2f{
+  var ci=clamp(dot(T,-L),-1.,1.); var co=clamp(dot(T,V),-1.,1.);
+  var si=sqrt(max(0.,1.-ci*ci)); var so=sqrt(max(0.,1.-co*co));
+  return vec2f(si,pow(sat(ci*co+si*so),gloss));
+}
+fn hairLight(n:vec3f, v:vec3f, tangent:vec3f, base:vec3f, height:f32, visibility:f32)->vec3f{
+  var T=normalize(tangent);
+  var pigment=fibre(base,height);
+  var guard=bundle.z;
+  var width=mix(39.,89.,sat(.68*height+.34*guard+.12*bundle.y));
+  var kk=kajiyaKay(T,sun,v,width);
+  var sideLight=smoothstep(-.49,.82,dot(n,sun));
+  var exposure=visibility*sideLight;
+  var rim=1.-abs(dot(v,n));
+  var fres=fresnel(.048,abs(dot(T,v)));
+  var direct=vec3f(.626,.493,.352)*exposure*kk.x;
+  // Warm ground bounce on the down-facing coat. A single scattering
+  // term travels across adjacent hairs into the shaded side of a lock.
+  var bounce=sat(.47-.53*n.y)*(.57+.43*kk.x);
+  var ambient=vec3f(.647,.611,.614)*(.97+.12*n.y)+vec3f(.137,.098,.055)*bounce;
+  var reflection=vec3f(1.,.913,.773)*kk.y*exposure*
+    (.103+.151*height+.09*guard)*(.77+.49*fres);
+  // Approximate forward scatter in the wispy outer layer separately
+  // from the Kajiya-Kay reflection. This is not a full fibre path tracer.
+  var through=pow(sat(.47-.53*dot(v,sun)),2.);
+  var scatter=rim*rim*(.11+.93*through)*(.18+.82*kk.x)*
+    (.28+.72*height)*(.43+.57*exposure)*(.71+.39*bundle.x+.6*guard);
+  var tint=mix(pigment,vec3f(1.,.775,.494),.48);
+  let shadeInLock=mix(.88,1.04,smoothstep(.08,.85,bundle.x));
+  let fill=mix(shadeInLock,1.,smoothstep(.12,.91,height));
+  return pigment*(ambient*fill+direct)+reflection+tint*scatter*(.71+.86*height);
+}`;
+const materials={
+  sky:`
+struct Output {
+  @builtin(position) clip:vec4f,
+  @location(0) uv:vec2f,
+}
+
+var<private> uv: vec2f;
+
+@vertex fn vs(@builtin(vertex_index) id:u32,
+  @builtin(instance_index) inst:u32)->Output {
+  var clip:vec4f;
+  let vertexIndex=i32(id);
+
+  uv=vec2f(vec2i((vertexIndex<<1u)&2,vertexIndex&2))*2.-vec2f(1.);
+  clip=vec4f(uv,1.,1.);
+  return Output(clip,uv);
+}
+
+@fragment fn fs(data:Output)->@location(0) vec4f {
+  fragCoord=data.clip;
+  uv=data.uv;
+  var r=normalize(view.basis*vec3f(uv*view.lens,1.));
+  var sky=atmosphere(r);
+  var cp=r.xz/(max(.01,r.y)+.055)*.33+vec2f(.0028*view.time,1.45);
+  var light=field(cp+vec2f(-.012,-.009));
+  var cloud=.60*field(cp)+.27*field(cp*2.18)+.13*field(cp*4.4);
+  var wisps=mix(vec3f(1.08,1.015,.92),vec3f(.62,.688,.765),smoothstep(.42,.82,light));
+  sky=mix(sky,wisps,smoothstep(.52,.66,cloud)*smoothstep(.003,.066,r.y));
+  let mist=airHaze(r);
+  let soft=forwardMist(r);
+  sky+=vec3f(.19,.14,.096)*soft*(.25+.75*cloud);
+  // Overlapping angular silhouettes avoid parallax from the small play area.
+  for(var i=0;i<3;i++){
+    let k=f32(i);
+    let horizon=r.xz*(5.7+k*2.84)+vec2f(k*19.);
+    let headland=fbm(horizon);
+    let ridge=(headland-.36)*(.108-.019*k)+.012+.014*cos(7.*r.z+1.71*k)
+       -.013*k+.0022*noise(r.xz*463.);
+    let face=fbm(horizon*4.1+vec2f(r.y*34.));
+    let rock=vec3f(.109,.221,.313)+vec3f(.127,.137,.133)*face;
+    let cliff=mix(rock,mist,.81-.19*k)+vec3f(.091,.063,.042)*soft;
+    sky=mix(sky,cliff,(.71+.087*k)*(1.-smoothstep(ridge-.0013,ridge+.0013,r.y)));
+  }
+  // Continue the far sea in the sky pass when the camera is above a dune.
+  var oceanDistance=max(.05,view.eye.y)/max(.0001,-r.y);
+  var haze=mix(mist,.66*mist+.34*sky,smoothstep(126.,600.,oceanDistance));
+  sky=mix(sky,haze,1.-smoothstep(-.002,.0006,r.y));
+  return vec4f(finish(sky),1.);
+}`,
+  land:`
+struct Output {
+  @builtin(position) clip:vec4f,
+  @location(0) pos:vec3f,
+  @location(1) dune:vec3f,
+}
+
+var<private> grid: vec2f;
+var<private> pos: vec3f;
+var<private> dune: vec3f;
+
+@vertex fn vs(@location(0) in_grid:vec2f,
+  @builtin(vertex_index) id:u32,
+  @builtin(instance_index) inst:u32)->Output {
+  var clip:vec4f;
+  let vertexIndex=i32(id);
+  grid=in_grid;
+  var p=grid+round(view.dog.xz/.012)*.012;
+  // Interpolate the broad dune gradient. Reserve per-pixel work for the
+  // displaced layer, view.wind ripples, water film and individual bright facets.
+  var e=vec2f(.012,0.);
+  var y=sand(p);
+  dune=vec3f(sand(p+e)-y,sand(p+e.yx)-y,sand(p+sun.xz*.38)-y);
+  pos=vec3f(p.x,y+mark(p),p.y);
+  clip=project(pos);
+  return Output(clip,pos,dune);
+}
+
+@fragment fn fs(data:Output)->@location(0) vec4f {
+  fragCoord=data.clip;
+  pos=data.pos; dune=data.dune;
+  var p=pos.xz;
+  var d=length(pos-view.eye); var dist=p.x-shore(p.y);
+  var v=normalize(view.eye-pos);
+  var mottling=textureSample(grainMap,repeatLinear,p*.045);
+  // Five sub-millimetre relief samples, only at grazing angles nearby.
+  // Keep derivatives from the unshifted footprint to filter distant grains.
+  var uvG=p*.69; var gx=dpdx(uvG); var gy=dpdy(uvG);
+  var blocker=0.;
+  var closeUp=(1.-smoothstep(.9,2.45,d))*smoothstep(.63,1.62,dist);
+  if(closeUp>.01){
+    var delta=closeUp*v.xz*(.00021/max(.28,abs(v.y)));
+    var hit=uvG+delta*2.5;
+    var residual=1.;
+    for(var i=0;i<5;i++){
+      var height=textureSampleGrad(grainMap,repeatLinear,hit,gx,gy).b;
+      var gap=1.-.20*f32(i)-height;
+      if(gap<=0.){
+        hit+=delta*(-gap/max(.001,residual-gap));break;
+      }
+      residual=gap;hit-=delta;
+    }
+    uvG=hit;
+    blocker=textureSampleGrad(grainMap,repeatLinear,hit+.00058*sun.xz,gx,gy).b;
+  }
+  var grit=textureSampleGrad(grainMap,repeatLinear,uvG,gx,gy);
+  var grainShade=1.-.21*closeUp*smoothstep(.15,.58,blocker-grit.b-.41*sun.y);
+  var coarse=textureSample(grainMap,repeatLinear,p*.24+4.13);
+  var boundary=dist+.25*(coarse.r-.5)+.43*(mottling.r-.5);
+  let lastWash=runup(p.y,view.time-.83);
+  boundary+=.095*sin(p.y*5.8+p.x*8.2)+.088*(1.-lastWash);
+  var wet=1.-smoothstep(.62,2.8,boundary);
+  let damp=runup(p.y,view.time-.41);
+  let previous=runup(p.y,view.time-1.38);
+  let reach=max(max(lastWash,damp),previous-.13);
+  let fresh=smoothstep(-.36,.04,reach-boundary);
+  var film=1.-smoothstep(.55,2.31,boundary+.35*(mottling.r-.5)+.26*(coarse.r-.52));
+  film=sat(.84*film+.27*fresh);
+  // Wind ripples have an asymmetric crest and a broken, wandering phase.
+  var e=vec2f(.012,0.);
+  var center=mark(p); var xp=mark(p+e); var xn=mark(p-e); var zp=mark(p+e.yx); var zn=mark(p-e.yx);
+  var disturbed=sat(85.*abs(center)+32.*(abs(xp-xn)+abs(zp-zn)));
+  var slope=dune.xy/.012+vec2f(xp-xn,zp-zn)/.024;
+  var phase=dot(p,vec2f(40.,13.5))+6.1*mottling.r+2.4*sin(2.*p.y+3.*p.x)+1.87*coarse.r+4.21*field(p*.083+1.7);
+  var ripple=(cos(phase)+.52*cos(2.*phase+.91))*(.42+1.13*coarse.r);
+  ripple*=smoothstep(.36,.72,mottling.r)*(1.-wet)*(1.-disturbed)*(1.-smoothstep(.75,3.4,fwidth(phase)));
+  var granular=(grit.ba-.5)*.44+(coarse.ba-.5)*.158;
+  granular+=vec2f(grit.r-.54,coarse.r-.48)*.224;
+  var compact=sat(-center*84.);
+  var rim=sat(center*155.);
+  var polish=compact*(.46+.54*wet);
+  film=sat(film+.44*polish*wet-.37*rim);
+  // Scour streaks in the receding water interrupt the smooth film.
+  let streaks=textureSample(grainMap,repeatLinear,p*vec2f(.71,1.32)+vec2f(.043,.11)*coarse.r);
+  film*=1.-wet*(.03+.139*smoothstep(.34,.78,streaks.r+.1*streaks.g));
+  var grad=slope-granular*(1.-.79*film)*(1.+.71*rim-.59*polish);
+  grad+=vec2f(.077,.024)*ripple;
+  var n=normalize(vec3f(-grad.x,1.,-grad.y));
+  var slopeLight=sat(.16+.93*dot(sun,n));
+  var sh=shade(pos);
+  var cavity=sat((xp+xn+zp+zn-4.*center)*58.);
+  var mountain=dune.z-center-.38*sun.y-.03;
+  var duneShadow=1.-smoothstep(.0,.139,mountain);
+  var shadeMask=sh*duneShadow;
+  var ao=(1.-.39*cavity)*(1.-(.28+.36*wet)*sat(-center*58.))*(1.-.36*exp(-dot(p-view.dog.xz,p-view.dog.xz)*24.));
+  // Pad contact darkens the actual support area even in scattered sky light.
+  // A rising paw leaves a larger and much fainter penumbra.
+  let distDog=length(p-view.dog.xz);
+  if(distDog<.77){
+    for(var j=0u;j<4u;j++){
+      let pad=view.pads[j];
+      let q=p-pad.xy;
+      let width=.031+.45*pad.z;
+      let falloff=exp(-dot(q,q)/(width*width));
+      ao*=1.-falloff*(.52+.14*pad.w)*exp(-pad.z*27.);
+    }
+  }
+  var mineral=(.148*(mottling.r-.53)+.206*(grit.r-.5)+.169*(grit.b-.5)+.109*(coarse.r-.5));
+  mineral-=.136*smoothstep(.86,.96,coarse.a)+.13*smoothstep(.85,.98,grit.a);
+  var albedo=mix(vec3f(.84,.708,.57),vec3f(.616,.491,.37),wet);
+  albedo+=mineral+.027*ripple;
+  var light=vec3f(.401,.441,.544)*(.84+.13*n.y)+vec3f(.85,.674,.483)*slopeLight*shadeMask*grainShade;
+  // The inside of a print still receives diffuse bounce from the sand.
+  var rough=clamp(.83-.47*wet-.21*polish+.14*rim,.11,.95);
+  var base=albedo*light*ao*mix(1.,diffuseView(n,v,rough),.61);
+  base+=albedo*vec3f(.099,.075,.054)*disturbed*(1.-ao);
+  var reflected=reflect(-v,n);
+  // Unbroken film gives a grazing view of the sky and a top-down view
+  // of the sand. A packed pad and its loose lip have different slopes.
+  var nv=sat(dot(n,v));
+  var sigma=mix(.19,.0041,film)+.046*rim;
+  sigma*=1.-.64*polish;
+  var gloss=filmWeight(nv,film,polish,sigma);
+  var sky=atmosphere(reflected);
+  var blue=mix(sky,vec3f(.237,.442,.62),.315+.128*film);
+  let waterFilm=film*(1.-.74*rim);
+  blue=shorelineMirror(blue,grad-dune.xy/.012,distDog,waterFilm);
+  let filmF=sat(gloss*(1.+waterFilm*(.88-.43*edge5(nv)+.87*fresh))+.21*fresh*waterFilm*(1.-nv));
+  base=mix(base,blue,filmF*(.79+.21*shadeMask)*(.51+.49*ao)*(1.-.19*edge5(nv)));
+  var lobe=facetSun(n,v,vec2f(sigma*.72,sigma*.47),mix(.044,.0204,film));
+  var glint=lobe*(.76+3.6*film+1.2*polish);
+  // A fixed quartz facet flashes only when view and light bisect its
+  // normal. Do not use view.time noise; a stationary camera holds the glint.
+  var halfRay=bisector(v);
+  // Seed a stable facet per patch of grains in beach coordinates.
+  // Independent of the mip-filtered colour map, even at grazing angles.
+  let cell=p*312.;
+  let grainID=floor(cell);
+  let seed=hash(grainID);
+  let grainTilt=vec2f(hash(grainID+17.3),hash(grainID-4.61))-.5;
+  let plane=normalize(vec3f(-slope.x,1.,-slope.y));
+  let facet=normalize(plane+vec3f(grainTilt.x,0.,grainTilt.y)*1.42);
+  let size=length(fract(cell)-.5);
+  let facetMask=(1.-smoothstep(.16,.52,size))*smoothstep(.56,.82,seed);
+  let sparkle=facetMask*quartzFlash(facet,v)*sat(dot(n,sun)*3.)*sat(nv*5.)*
+    (1.-.85*film)*(1.-smoothstep(1.52,4.45,d));
+  var quartz=fresnel(.044,dot(sun,halfRay));
+  base+=vec3f(1.,.922,.762)*shadeMask*(glint/(1.+glint)+sparkle*(6.3+16.*quartz));
+  // Scattered coarse shell fragments cast their own short shadows.
+  var tile=p*13.;
+  var id=floor(tile); var uv=fract(tile)-.5;
+  var toss=hash(id);
+  var offset=vec2f(hash(id+12.1),hash(id-3.1))-.5;
+  var stone=(uv-offset*.67)*vec2f(1.,1.27);
+  var radius=.018+.15*pow(toss,9.);
+  var mask=1.-smoothstep(2.,5.4,d);
+  var pebble=mask*(1.-smoothstep(radius*.55,radius,length(stone)));
+  base*=1.-.36*mask*(1.-smoothstep(0.,radius*1.33,length(stone+sun.xz*radius*.55)));
+  var shell=mix(vec3f(.24,.168,.114),vec3f(.92,.872,.78),hash(id+2.));
+  if(pebble>0.){
+    let chip=normalize(n+vec3f(stone.x,.22*radius,stone.y)*(.68/radius));
+    let lustre=facetSun(chip,v,vec2f(.045-.031*wet),.051);
+    let tint=shell*(.65+.48*sat(dot(chip,sun)))*diffuseView(chip,v,.72)*ao;
+    let shellSky=atmosphere(reflect(-v,chip));
+    let glazed=mix(tint,shellSky,fresnel(.049,dot(v,chip))*(.25+.49*wet));
+    base=mix(base,glazed+vec3f(.8,.76,.69)*shadeMask*lustre/(1.+lustre),pebble*(1.-.75*disturbed));
+  }
+  // A receding front leaves an irregular lace of wet foam on the sand
+  // outside the last water triangle. Advect it with the previous wash.
+  if(abs(dist)<1.34&&d<10.){
+    let t=view.time;
+    let advect=vec2f(p.x-.061*damp+.032*lastWash,p.y-.014*t);
+    let stretch=vec2f(1.24,1.67)*advect+.112*vec2f(coarse.r,mottling.r);
+    let foamCell=textureSampleLevel(grainMap,repeatLinear,stretch,0.);
+    let micro=textureSampleLevel(grainMap,repeatLinear,2.86*stretch+.024*t,0.);
+    let gap=dist-swash(p.y,t)+center*9.8+.033*cos(18.*p.y+9.*dist-3.4*t);
+    let roughEdge=.136*(foamCell.r-.51)+.073*(coarse.r-.49)+.036*(grit.r-.46);
+    let finger=1.-smoothstep(-.033,.073,gap+roughEdge);
+    let wakes=vec3f(damp,lastWash,previous)-vec3f(dist+roughEdge);
+    let recency=dot(vec3f(.68,.44,.21),smoothstep(vec3f(-.11),vec3f(.07),wakes));
+    let ring=1.-smoothstep(.02,.11,min(abs(wakes.y),abs(wakes.z)+.024));
+    let filmTrail=sat(recency+.36*ring)*(1.-smoothstep(.19,1.37,gap));
+    let lace=(1.-smoothstep(.02,.11,foamCell.g+.21*(micro.r-.54)))*
+      smoothstep(.31,.73,foamCell.r+.29*(micro.r-.47))*(.38+.57*grit.r);
+    let fleck=smoothstep(.58,.77,foamCell.r+.18*(grit.r-.5));
+    let lather=sat(finger*(.67+.54*lace+.39*fleck)+filmTrail*(.68*lace+.44*fleck+.19*ring)*smoothstep(.28,.59,coarse.r+.31*(micro.r-.5)));
+    let litFoam=vec3f(.984,.991,1.)*(.89+.17*grit.b)*(.65+.35*shadeMask)*mix(1.,diffuseView(n,v,.49),.27);
+    base=mix(base,litFoam,lather*(1.-smoothstep(5.,10.,d)));
+  }
+  return vec4f(finish(mix(base,airHaze(-v),1.-exp(-d*.0096))),1.);
+}`,
+  sea:`
+struct Output {
+  @builtin(position) clip:vec4f,
+  @location(0) pos:vec3f,
+  @location(1) waterNormal:vec3f,
+  @location(2) breakers:vec4f,
+  @location(3) bedHeight:f32,
+}
+
+var<private> grid: vec2f;
+var<private> pos: vec3f;
+var<private> waterNormal: vec3f;
+var<private> breakers: vec4f;
+var<private> bedHeight: f32;
+
+fn surfaceAt(p:vec2f)->vec4f{
+  var d=p.x-shore(p.y); var z=p.y; var t=view.time;
+  let floorY=bottomAt(p.x,z,d);
+  let depth=max(0.,.054-floorY);
+  let shelf=1.-smoothstep(.14,1.16,depth);
+  let bend=clamp(floorY-(.05+.093*d+.018*sin(.9*p.x+.84*z)),-.28,.23);
+  let onBar=smoothstep(.012,.155,bend);
+  // Long crossed swells compress and refract over the shoals.
+  // Integrate a bounded phase offset rather than scaling time by depth.
+  let bendPhase=.41*sin(.48*z+.21*p.x)+.21*cos(.96*z-.36*p.x);
+  let phase=1.03*p.x+.32*z-2.38*t+bendPhase
+    +shelf*(.61*d-.51*shore(z)+.49*sin(1.13*z))+1.43*bend;
+  let second=.64*p.x-.39*z-1.69*t+.48*sin(.36*p.x+.57*z)+.61*bend;
+  let crossSea=1.72*p.x-.76*z-3.14*t+.91*cos(.62*z+.23*p.x);
+  let group=.76+.23*cos(phase*.52-second*.41)+.17*sin(crossSea-phase);
+  let crest=cos(phase+.42*shelf*sin(phase+.51));
+  let swell=.68*crest*group+.38*cos(second)+.21*cos(crossSea);
+  let shoal=smoothstep(.036,.15,depth)*(1.-smoothstep(.25,.76,depth));
+  let curl=smoothstep(.24,.96,swell+.19*onBar+.13*shelf);
+  let damp=1.-smoothstep(6.,26.,length(p-view.eye.xz));
+  let chop=.026*sin(4.17*p.x-2.04*z-3.7*t)+.015*sin(6.22*p.x+4.51*z-5.7*t)
+    +.009*cos(10.*p.x-9.*z-7.8*t);
+  var height=.054+(.128+.061*shelf+.029*onBar)*swell+damp*chop;
+  height+=shoal*curl*(.083+.041*onBar+.037*cos(3.15*z-1.83*t));
+  // A broken lip follows the last few centimetres of incoming water.
+  // Its height dies out between the individual fingers of foam.
+  var edge=swash(z,t);
+  var shallow=.05+.093*edge+.018*sin(.9*p.x+.84*z)+.0023*sin(18.*z+9.*d-3.4*t);
+  var rim=edge-d;
+  shallow+=.019*smoothstep(.0,.069,rim)*(1.-smoothstep(.08,.31,rim))*
+    (.86+.27*sin(z*25.+t*11.)+.28*cos(z*17.-t*9.));
+  let fade=smoothstep(.042,.282,depth);
+  let tide=mix(shallow,max(floorY+.024,height),fade);
+  return vec4f(tide,rim,curl,shoal);
+}
+
+@vertex fn vs(@location(0) in_grid:vec2f,
+  @builtin(vertex_index) id:u32,
+  @builtin(instance_index) inst:u32)->Output {
+  var clip:vec4f;
+  let vertexIndex=i32(id);
+  grid=in_grid;
+  var p=grid+vec2f(0.,view.dog.z);
+  var a=surfaceAt(p);
+  var e=vec2f(.023,0.);
+  var slope=vec2f(surfaceAt(p+e).x,surfaceAt(p+e.yx).x)-a.x;
+  waterNormal=normalize(vec3f(-slope.x,e.x,-slope.y));
+  pos=vec3f(p.x,a.x,p.y);
+  bedHeight=bottomAt(p.x,p.y,p.x-shore(p.y));
+  breakers=vec4f(a.yzw,p.x-shore(p.y));
+  clip=project(pos);
+  return Output(clip,pos,waterNormal,breakers,bedHeight);
+}
+fn wake(p:vec2f)->f32{
+  return (textureSampleLevel(rings,repeatLinear,(p/.015+vec2f(.5))/256.,0.).r);
+}
+
+@fragment fn fs(data:Output)->@location(0) vec4f {
+  fragCoord=data.clip;
+  pos=data.pos; waterNormal=data.waterNormal; breakers=data.breakers; bedHeight=data.bedHeight;
+  var v=normalize(view.eye-pos);
+  var t=view.time; var dist=length(view.eye-pos); var deep=-breakers.w;
+  var p=pos.xz;
+  let atRest=max(0.,.054-bedHeight);
+  // Footprint depressions fill and narrow raised rims break the foam.
+  var trackDepth=mark(p);
+  var depth=max(0.,pos.y-bedHeight-trackDepth);
+  let mass=.68*atRest+.32*depth;
+  let wash=1.-smoothstep(.026,.294,mass);
+  let transparency=exp(-depth*(7.1+1.8*wash));
+  var wd=abs(p-view.dog.xz);
+  var nearPaw=1.-smoothstep(1.38,1.78,max(wd.x,wd.y));
+  var e=vec2f(.015,0.);
+  var rip=vec2f(wake(p+e)-wake(p-e),wake(p+e.yx)-wake(p-e.yx))*(nearPaw/.03);
+  // Warp both normal scales with the swell. A repeated square noise
+  // pattern is particularly visible along the sun path from the dunes.
+  let distortion=vec2f(sin(dot(p,vec2f(.54,.21))-.74*t),cos(dot(p,vec2f(.31,-.65))-.52*t));
+  let q=p+.39*distortion+.17*waterNormal.xz;
+  var s=vec2f(dot(q,vec2f(.226,.081)),dot(q,vec2f(-.093,.34)))-vec2f(t*.18,t*.043);
+  var a=textureSample(grainMap,repeatLinear,s); var b=textureSample(grainMap,repeatLinear,q.yx*vec2f(.49,.38)-vec2f(.062,.161)*t);
+  var height=(a.r+.58*b.r)*.076+.016*field(p*1.47-t*.26);
+  var dx=dpdx(p); var dy=dpdy(p);
+  var slope=vec2f(dpdx(height)*dy.y-dpdy(height)*dx.y,dx.x*dpdy(height)-dy.x*dpdx(height));
+  var det=dx.x*dy.y-dx.y*dy.x;
+  slope*=sign(det)/max(abs(det),.0000001);
+  slope+=.165*vec2f(a.b-.5,b.b-.5)+.26*vec2f(a.r-.52,b.r-.49);
+  let deepChop=.037*vec2f(cos(3.4*p.x+.86*p.y-t*3.9),sin(2.15*p.x-1.47*p.y-t*3.15));
+  slope=(slope*(.75+.24*breakers.y)*(1.-smoothstep(7.,39.,dist))+deepChop)*
+    (1.02-.95*wash)+1.67*rip;
+  var n=normalize(waterNormal-vec3f(slope.x,0,slope.y));
+  var reflected=reflect(-v,n);
+  var facing=sat(dot(n,v));
+  // Average only the waves smaller than this pixel, retaining resolved
+  // normals at the shore. Foam and the water body share one illumination.
+  var footprint=max(length(dx),length(dy));
+  var variance=mix(vec2f(.014,.008),vec2f(.0028,.0016),wash)
+    +vec2f(.018,.011)*smoothstep(.026,.30,footprint);
+  var F=waterFresnel(sqrt(facing*facing+1.12*(variance.x+variance.y)));
+  var sea=mix(vec3f(.019,.307,.344),vec3f(.012,.158,.262),smoothstep(.17,1.62,mass));
+  sea+=vec3f(.053,.126,.135)*(breakers.y*.54+.4*sat(n.x+.53)+.18*(a.r-.45));
+  var shine=max(0.,dot(sun,reflected));
+  var reflection=shorelineMirror(atmosphere(reflected),slope+waterNormal.xz,length(p-view.dog.xz),.84*wash);
+  var bottom=vec3f(.593,.446,.322)*(.79+.18*a.r+.07*b.a);
+  bottom*=1.-.38*sat(-trackDepth*37.);
+  sea=mix(sea,bottom,transparency);
+  var water=mix(sea,reflection,F);
+  // Vary the density of reflecting facets across the swell. Keep
+  // individual bright flecks separated even at grazing incidence.
+  let sparkleUV=vec2f(.33*q.x+.14*q.y,.12*q.y-.062*q.x);
+  let flecks=textureSample(grainMap,repeatLinear,sparkleUV+.124*distortion-vec2f(.153,.035)*t);
+  let capillary=noise(sparkleUV*vec2f(23.,14.)+.63*distortion-vec2f(t*3.71,.36*t));
+  let mosaic=smoothstep(.34,.76,.76*capillary+.24*flecks.r+.84*(flecks.b-.5)+.54*(b.r-.5));
+  var sunDisk=1.23*facetSun(n,v,variance,.0204)*(.026+2.22*mosaic*mosaic);
+  water*=.83+.18*flecks.r;
+  water+=vec3f(1.,.884,.69)*(1.31*sunDisk/(1.+sunDisk)+.066*pow(shine,16.));
+  water+=vec3f(.062,.126,.114)*breakers.z*breakers.y;
+  // The lace stretches with the moving front, and breaks into individual cells.
+  var foamUV=vec2f(p.x*.69-.21*breakers.x,p.y*.82)-vec2f(t*.197,t*.021);
+  foamUV+=.145*vec2f(b.r,a.r)+.029*vec2f(field(p*.82),field(p*.96+3.));
+  var cells=textureSample(grainMap,repeatLinear,foamUV);
+  var fine=textureSample(grainMap,repeatLinear,foamUV*2.57+vec2f(t*.041,0.));
+  var lace=1.-smoothstep(.01,.103,cells.g+.158*(fine.r-.5));
+  // Break up the cellular network as seawater drains between foam streaks.
+  lace*=smoothstep(.20,.62,cells.r+.27*(fine.r-.5));
+  var bubbles=(1.-smoothstep(.014,.096,fine.g+.16*(a.r-.46)))*smoothstep(.27,.62,fine.r+.22*(b.r-.5));
+  var spray=smoothstep(.64,.97,breakers.y+.7*(b.r-.56)+.4*(a.r-.52))*breakers.z;
+  var line=1.-smoothstep(.001,.015,depth+.047*(cells.r-.5)+.029*(fine.r-.5));
+  var washFoam=(1.-smoothstep(.012,.185,depth))*(.45+.54*smoothstep(.26,.51,cells.r));
+  var streak=smoothstep(.48,.72,.59*cells.r+.41*fine.r);
+  let cap=smoothstep(.76,.99,breakers.y*.63+.52*b.r)*smoothstep(.065,.27,mass)*(1.-smoothstep(.51,2.6,mass));
+  var spindrift=smoothstep(.54,.89,breakers.y+.53*(cells.r-.5)+.19*(fine.r-.5))*breakers.z;
+  var foam=sat(spindrift*(.42*bubbles+.41*streak)+spray*(.32+.46*lace+.37*fine.r)+cap
+    +wash*max(line*(.54+.48*lace+.34*streak),washFoam*(.35*lace+.53*bubbles+1.22*streak)));
+  // The thicker lip breaks into filaments which linger in the backwash.
+  var fringe=1.-smoothstep(.006,.037,depth+.015*(cells.r-.5));
+  var web=washFoam*wash*(.09+.36*lace+.23*bubbles+.84*streak);
+  foam=sat(foam*(.69+.32*fine.b+.25*cells.r)+smoothstep(.023,.13,length(rip))*.58*lace
+    +wash*fringe*(.16+.39*streak+.17*bubbles)+web*(.23+.46*smoothstep(.36,.7,a.r)));
+  // Wind tears the lip open in patches. Thin areas transmit green
+  // light. Thick foam casts a local shadow into the trough below.
+  let froth=textureSample(grainMap,repeatLinear,foamUV*3.59+vec2f(.03,-.09)*t);
+  let crestVar=.44*cells.r+.32*fine.r+.24*froth.r;
+  let lip=1.-smoothstep(.024,.205,breakers.x+.22*(cells.r-.5)+.074*(fine.r-.5));
+  let torn=smoothstep(.37,.62,crestVar+.41*lace+.33*bubbles+.22*(froth.b-.5));
+  let pocket=smoothstep(.38,.59,crestVar+.21*streak+.32*lace);
+  let edgeFoam=wash*sat(.38*fringe+washFoam*(.29+.74*pocket+.39*lace));
+  let aerated=sat(.31+.83*torn+.25*froth.g);
+  let flow=swash(p.y,t-.21)-(breakers.x+breakers.w);
+  let retreat=smoothstep(-.07,.21,flow);
+  let churn=smoothstep(.092,.23,mass)*breakers.z;
+  let veil=wash*smoothstep(.06,.51,breakers.x)*(.38+.59*retreat);
+  foam=sat((foam+.32*lip+.36*spray)*(.09+1.18*torn)+edgeFoam*aerated);
+  foam=foam*(1.-veil*.75)+.19*churn*lace*spray;
+  foam=sat(foam+.45*lip*wash*(1.-retreat*.52)*torn+.25*spray*streak);
+  water=mix(water,reflection,veil*.31);
+  let translucence=breakers.y*breakers.z*(1.-foam);
+  water=mix(water,vec3f(.21,.61,.54),translucence*.47);
+  water*=1.-.28*lip*(1.-foam);
+  var white=vec3f(1.,.986,.963)*(.54+.41*crestVar+.24*froth.b+.14*lace+.16*bubbles);
+  white*=1.-.24*wash*(1.-smoothstep(.006,.038,depth))*(1.-.8*lace-.2*fine.b);
+  water=mix(water,white*mix(1.,diffuseView(n,v,.48),.32),foam);
+  water+=vec3f(1.,.948,.835)*smoothstep(.76,.97,b.b)*smoothstep(.11,.58,shine)*smoothstep(.1,1.9,deep);
+  water*=mix(vec3f(.586,.658,.733),vec3f(1.),shade(pos));
+  water=mix(water,airHaze(-v),smoothstep(24.,125.,dist));
+  return vec4f(finish(water),1.);
+}`,
+  actor:`
+struct Output {
+  @location(3) local:vec3f,
+  @builtin(position) clip:vec4f,
+  @location(0) pos:vec3f,
+  @location(1) normal:vec3f,
+  @location(2) @interpolate(flat) material:vec4f,
+}
+
+var<private> sphere: vec3f;
+var<private> center: vec3f;
+var<private> X: vec3f;
+var<private> Y: vec3f;
+var<private> Z: vec3f;
+var<private> pigment: vec4f;
+var<private> pos: vec3f;
+var<private> normal: vec3f;
+var<private> material: vec4f;
+
+@vertex fn vs(@location(0) in_sphere:vec3f,
+  @location(1) in_center:vec3f,
+  @location(2) in_X:vec3f,
+  @location(3) in_Y:vec3f,
+  @location(4) in_Z:vec3f,
+  @location(5) in_pigment:vec4f,
+  @builtin(vertex_index) id:u32,
+  @builtin(instance_index) inst:u32)->Output {
+  var clip:vec4f;
+  let vertexIndex=i32(id);
+  sphere=in_sphere; center=in_center; X=in_X; Y=in_Y; Z=in_Z; pigment=in_pigment;
+  var q=sphere;
+  var kind=pigment.w;
+  // Almond-shaped eyelids, rounded triangular nose and a single
+  // continuous tongue which curls over the lip.
+  if(kind==5.){q.y*=1.-.39*q.x*q.x;}
+  if(kind==10.){q.x*=1.+.21*q.y;q.z*=1.-.09*q.x*q.x;}
+  if(kind==11.){
+    q.x*=1.+.49*q.z*q.z;
+    q.y-=1.97*pow(max(0.,q.z-.08),2.)+.16*exp(-55.*q.x*q.x)*(1.-q.z);
+  }
+  if(kind==9.){q*=.974+.19*sin(5.6*q.x+3.7*q.z+1.72*center.x)*cos(6.1*q.y+8.6*q.z);}
+  var m=normalize(X*(sphere.x/dot(X,X))+Y*(sphere.y/dot(Y,Y))+Z*(sphere.z/dot(Z,Z)));
+  if(kind==11.){m=normalize(m+normalize(Z)*max(0.,q.z-.08)*m.y*.97);}
+  if(kind==9.){m=normalize(m+.24*sin(q.yzx*10.+q.xyz*6.));}
+  pos=center+X*q.x+Y*q.y+Z*q.z;
+  normal=m;
+  material=pigment;
+  clip=select(project(pos),lightClip(pos),view.depthPass==1u);
+  return Output(sphere,clip,pos,normal,material);
+}
+
+@fragment fn fs(data:Output)->@location(0) vec4f {
+  fragCoord=data.clip;
+  pos=data.pos; normal=data.normal; material=data.material;
+  var kind=material.w;
+  var n=normalize(normal); var v=normalize(view.eye-pos);
+  var base=material.rgb;
+
+  var nl=dot(n,sun); var rim=pow(1.-sat(dot(n,v)),3.);
+  var shadow=shade(pos+.0024*n);
+  var light=mix(vec3f(.766,.686,.666),vec3f(1.14,1.06,.934),smoothstep(-.52,.79,nl)*shadow);
+  var rough=select(select(.54,.86,kind==9.),.12,kind==5.);
+  var rgb=base*light*(.955+.102*n.y)*mix(1.,diffuseView(n,v,rough),.57);
+  var spec=facetSun(n,v,vec2f(.004+.19*rough*rough),.04);
+  rgb+=vec3f(.978,.905,.803)*shadow*spec/(1.+spec);
+  rgb+=atmosphere(reflect(-v,n))*fresnel(.04,dot(n,v))*(.28-.18*rough);
+  let uv=data.local;
+  if(kind==5.){
+    // The pupil and iris sit behind a common reflecting cornea.
+    let p=uv.xy*vec2f(1.14,.90);
+    let pupil=p-view.eyeShift;
+    let r=length(pupil);
+    let radial=.5+.5*cos(atan2(pupil.y,pupil.x+.000001)*47.+2.*sin(21.*r));
+    let iris=base*(.46+.31*radial+.74*sat(-p.y));
+    let mask=smoothstep(.50,.58,r)*(1.-smoothstep(.81,.95,r));
+    let reflected=reflect(-v,n);
+    let sky=smoothstep(-.02,.53,reflected.y);
+    let glint=pow(sat(dot(reflected,normalize(sun+vec3f(0.,.53,0.)))),96.);
+    let catchLight=pow(sat(dot(reflected,normalize(vec3f(-.27,.89,.56)))),79.);
+    let wetLine=exp(-330.*(length(p)-.9)*(length(p)-.9))*sat(-uv.y);
+    // Bright sky reflected on the convex upper cornea.
+    let reflection=vec2f(.043,.29)+.12*reflected.xy;
+    let sparkle=length((p-reflection)*vec2f(1.,1.4));
+    let fleck=length(p-reflection+vec2f(.25,.10));
+    rgb=mix(vec3f(.042,.031,.026),iris,mask)*light;
+    rgb+=vec3f(.24,.32,.39)*(.25*sky+.25*rim+.82*wetLine);
+    rgb+=vec3f(.87,.951,1.)*(1.02*exp(-74.*sparkle*sparkle)+.31*exp(-165.*fleck*fleck))*sat(.72+.41*sky);
+    rgb+=vec3f(1.,.963,.85)*(1.42*glint+1.14*catchLight+.73*shadow*spec/(1.+spec));
+  }
+  if(kind==10.){
+    let p=vec2f(abs(uv.x),uv.y);
+    let pore=noise(uv.xy*vec2f(43.,31.)+uv.z*8.);
+    let hole=length((p-vec2f(.485,.004+.16*(p.x-.41)))*vec2f(3.42,4.58));
+    let groove=exp(-650.*p.x*p.x)*sat(.12-p.y*2.3);
+    let shine=pow(sat(dot(reflect(-v,n),normalize(vec3f(-.33,.83,.42)))),12.);
+    rgb=base*(.68+.48*pore+.42*sat(n.y))*light;
+    rgb+=vec3f(.201,.23,.26)*(.61*sat(n.y)+.96*shine+.39*rim)*(.66+.55*pore);
+    rgb*=1.-.60*groove;
+    rgb*=mix(.12,1.,smoothstep(.56,1.12,hole));
+  }
+  if(kind==11.){
+    rgb*=.72+.33*smoothstep(-.45,.62,uv.z)-.12*exp(-170.*uv.x*uv.x);
+    rgb+=vec3f(.045,.034,.029)*noise(uv.xz*38.);
+  }
+  if(kind==9.){
+    var rockUV=pos.xy+pos.z*vec2f(.36,.71);
+    var fault=field(rockUV*.31);
+    rgb*=.53+.57*fault+.19*field(rockUV*1.94)+.125*n.y;
+    rgb+=vec3f(.133,.104,.072)*smoothstep(.44,.78,fault);
+  }
+
+  rgb*=.81+.19*smoothstep(.012,.115,pos.y-sand(pos.xz));
+  return vec4f(finish(fog(rgb,length(pos-view.eye))),1.);
+}`,
+  skin:`
+struct FurMotion {tip:vec4f, speed:vec4f, last:vec4f, grain:vec4f, breeze:vec4f, rate:vec4f}
+@group(0) @binding(6) var<storage,read> hair:array<FurMotion>;
+var<private> sway:vec4f;
+struct Output {
+  @location(6) @interpolate(flat) level:f32,
+  @location(7) velvet:f32,
+  @builtin(position) clip:vec4f,
+  @location(0) bundle:vec3f,
+  @location(1) pos:vec3f,
+  @location(2) norm:vec3f,
+  @location(3) color:vec3f,
+  @location(4) strand:vec3f,
+  @location(5) st:vec2f,
+}
+
+${coatFlow}
+@vertex fn vs(@location(0) in_center:vec3f,
+  @location(1) in_outward:vec3f,
+  @location(2) in_forward:vec3f,
+  @location(3) in_pigment:vec4f,
+  @location(4) in_cellUV:vec2f,
+  @location(5) in_grain:vec4f,
+  @location(6) in_follicles:vec3f,
+  @builtin(vertex_index) id:u32,
+  @builtin(instance_index) inst:u32)->Output {
+  var clip:vec4f;
+  let vertexIndex=i32(id);
+  center=in_center; outward=in_outward; forward=in_forward; pigment=in_pigment; cellUV=in_cellUV; follicles=in_follicles;
+  let fiber=hair[id];sway=fiber.tip;grain=fiber.grain;driftTip=fiber.breeze.xyz;
+  let wet=fiber.last.w-1.;
+  pigment*=vec4f(vec3f(1.-.31*wet),1.-.39*wet);
+  shell=f32(inst)/view.layers;
+  var n=normalize(outward);
+  pos=center+groom(n,shell*.61,.63);
+  color=pigment.rgb;
+  st=cellUV;
+  clip=select(project(pos),lightClip(pos),view.depthPass==1u);
+  return Output(shell,1.-smoothstep(.04,.11,grain.w),clip,bundle,pos,norm,color,strand,st);
+}
+${coatLight}
+@fragment fn fs(data:Output)->@location(0) vec4f {
+  fragCoord=data.clip;
+  bundle=data.bundle; pos=data.pos; norm=data.norm; color=data.color; strand=data.strand; st=data.st;
+  shell=data.level;
+  var n=normalize(norm); var v=normalize(view.eye-pos);
+  // Filter subpixel fibres without losing the broad dark separations.
+  // Short hairs fan out from the bridge of the nose. Keep their fine
+  // variation along the grain, without the deep gaps of the long coat.
+  let velvet=data.velvet;
+  // Lean and stagger the undercoat. Smooth changes along each fibre
+  // prevent rectangular patches in the cream feathers of the hind legs.
+  let comb=st.x+.11*st.y+.22*bundle.y+.075*sin(.53*st.y+.32*st.x);
+  var fineUV=vec2f(comb*15.,st.y*1.6+.5*sin(3.4*st.x));
+  fineUV=mix(fineUV,vec2f(17.*st.x+2.1*sin(.71*st.x+.56*st.y),1.1*st.y),velvet);
+  var span=max(length(dpdx(fineUV)),length(dpdy(fineUV)));
+  var bristle=mix(noise(fineUV),.5,smoothstep(.64,2.1,span));
+  var bunch=noise(st*vec2f(1.14,.67));
+  var rim=1.-abs(dot(n,v));
+  var density=.42*bristle+.21*bunch+.37*bundle.x;
+  var cover=select(smoothstep(-.06,.085,
+      density-(.11+.57*shell+.21*rim*rim*shell)),1.,shell==0.);
+  if(cover<.16){discard;}
+  let h=mix(.73*shell,.32+.24*shell,velvet);
+  var rgb=hairLight(n,v,strand,color,h,shade(pos+.0034*n));
+  rgb*=.98+mix(.16,.049,velvet)*(bunch-.5)+mix(.079,.114,velvet)*(bristle-.5);
+  return vec4f(finish(fog(rgb,length(pos-view.eye))),cover);
+}`,
+  locks:`
+struct FurMotion {tip:vec4f, speed:vec4f, last:vec4f, grain:vec4f, breeze:vec4f, rate:vec4f}
+@group(0) @binding(6) var<storage,read> hair:array<FurMotion>;
+var<private> sway:vec4f;
+struct Output {
+  @builtin(position) clip:vec4f,
+  @location(0) bundle:vec3f,
+  @location(1) pos:vec3f,
+  @location(2) norm:vec3f,
+  @location(3) color:vec3f,
+  @location(4) strand:vec3f,
+  @location(5) st:vec2f,
+}
+
+${coatFlow}
+@vertex fn vs(@location(0) in_center:vec3f,
+  @location(1) in_outward:vec3f,
+  @location(2) in_forward:vec3f,
+  @location(3) in_pigment:vec4f,
+  @location(4) in_cellUV:vec2f,
+  @location(5) in_grain:vec4f,
+  @location(6) in_follicles:vec3f,
+  @builtin(vertex_index) id:u32,
+  @builtin(instance_index) inst:u32)->Output {
+  var clip:vec4f;
+  let vertexIndex=i32(id);
+  center=in_center; outward=in_outward; forward=in_forward; pigment=in_pigment; cellUV=in_cellUV; follicles=in_follicles;
+  let fiber=hair[inst];sway=fiber.tip;grain=fiber.grain;driftTip=fiber.breeze.xyz;
+  let wet=fiber.last.w-1.;
+  pigment*=vec4f(vec3f(1.-.31*wet),1.-.39*wet);
+  shell=f32(inst)/view.layers;
+  let i=vertexIndex%6;
+  var t=f32(i/2)*.5;
+  var edge=f32(i%2)*2.-1.;
+  let fine=vertexIndex>=30;
+  var uv=cellUV+f32(vertexIndex/6)*vec2f(.371,.719);
+  var rnd=hash(uv);
+  var n=normalize(outward);
+  var right=normalize(cross(n,select(vec3f(0,1,0),vec3f(1,0,0),abs(n.y)>.93)));
+  var scatter=right*(hash(uv+vec2f(.15))-.5)+cross(n,right)*(hash(uv-vec2f(.37))-.5);
+  var root=center+n*.0007+scatter*min(.016,pigment.w)*(.92-.47*t);
+  var curve=groom(n,t,select(rnd,.33+.66*rnd,fine));
+  var side=normalize(cross(strand,normalize(view.eye-root))+right*.03);
+  var width=(.00053+.00119*rnd)*(.53+.77*bundle.x)*(1.-.55*bundle.z);
+  width*=1.+.17*(1.-abs(dot(n,normalize(view.eye-root))));
+  width*=mix(.17,1.,smoothstep(.04,.11,grain.w));
+  if(in_grain.w==2.){width*=.57;}
+  if(fine){
+    width=width*.31+.000082;
+    curve+=t*t*right*(.0025*(hash(uv+2.1)-.5));
+  }else if(in_grain.w==1.||in_grain.w==3.){width*=.7;}
+  pos=root+curve+side*edge*width*(1.-.99*t);
+  color=pigment.rgb*(.939+.119*rnd+.063*sin(uv.x*1.09+sin(uv.y*.42)*1.73));
+  st=vec2f(edge,t);
+  clip=project(pos);
+  return Output(clip,bundle,pos,norm,color,strand,st);
+}
+${coatLight}
+@fragment fn fs(data:Output)->@location(0) vec4f {
+  fragCoord=data.clip;
+  bundle=data.bundle; pos=data.pos; norm=data.norm; color=data.color; strand=data.strand; st=data.st;
+  var n=normalize(norm); var v=normalize(view.eye-pos);
+  var t=st.y;
+  var stripe=(.028*cos(11.*st.x+1.7*t)+.017*cos(20.*st.x))*(1.-smoothstep(.16,.73,fwidth(st.x)));
+  var rgb=hairLight(n,v,strand,color,t,shade(pos+.003*n))+vec3f(stripe);
+  var cover=1.-smoothstep(.52,1.07,abs(st.x))*.86;
+  cover*=1.-.44*smoothstep(.76,2.2,fwidth(st.x));
+  return vec4f(finish(fog(rgb,length(pos-view.eye))),cover);
+}`,
+  spray:`
+struct Output {
+  @builtin(position) clip:vec4f,
+  @location(0) attr:vec4f,
+  @location(1) light:vec3f,
+  @location(2) pointUV:vec2f,
+}
+
+var<private> point: vec3f;
+var<private> details: vec4f;
+var<private> seed: f32;
+var<private> attr: vec4f;
+var<private> light: vec3f;
+var<private> pointUV: vec2f;
+
+@vertex fn vs(@location(0) in_point:vec3f,
+  @location(1) in_details:vec4f,
+  @location(2) in_seed:f32,
+  @location(3) trajectory:vec4f,
+  @builtin(vertex_index) id:u32)->Output {
+  var clip:vec4f;
+  point=in_point; details=in_details; seed=in_seed;
+  clip=project(point);
+  var ray=normalize(point-view.eye);
+  var back=pow(sat(dot(ray,sun)),3.);
+  // A fleck is usually just a pixel. One shadow tap and one facet per
+  // grain are enough. Flash intensity does not enlarge its silhouette.
+  let sc=shadeCoord(point)*.5+vec3f(.5);
+  let z=textureLoad(sunDepth,vec2i(sc.xy*1024.),0);
+  let lit=select(1.,smoothstep(-.002,.002,z-sc.z+.0012),all(abs(sc.xy-.5)<vec2f(.495)));
+  var glint=0.;
+  if(details.y<=0.){
+    let spin=seed*97.+(1.-details.z)*(13.+seed*31.);
+    let facet=normalize(vec3f(cos(spin),sin(spin),sin(spin*1.23)));
+    let align=abs(dot(facet,bisector(-ray)));
+    glint=lit*(.42+.58*back)*pow(align,54.);
+  }
+  light=vec3f(lit,back,glint);
+  let size=details.x*view.screen/max(.075,clip.w);
+  var pointSize=clamp(size,1.2,4.4);
+  if(details.y<-.5){pointSize=clamp(size,1.6,46.);}
+  if(details.y==1.){pointSize=clamp(size,2.,138.);}
+  if(details.y==2.){pointSize=clamp(size,1.4,13.);}
+  if(details.y==3.){pointSize=clamp(size,3.,31.);}
+  attr=vec4f(details.yzw,seed);
+  attr.y*=smoothstep(.065,.36,clip.w)*smoothstep(0.,.12,1.-details.z);
+  let offset=array<vec2f,4>(vec2f(-1,-1),vec2f(1,-1),vec2f(-1,1),vec2f(1,1))[id];
+  // Align a spray fan with the projected trajectory. Its width grows
+  // after release. Single grains get only a sub-frame streak.
+  var extent=offset*pointSize;
+  if(details.y==3.||details.y==0.){
+    let vel=trajectory.xyz*view.basis;
+    let travel=vel.xy-clip.xy*view.lens*(vel.z/max(.075,clip.w));
+    let axis=travel*inverseSqrt(.0001+dot(travel,travel));
+    if(details.y==3.){
+      extent=extent*(.51+.35*trajectory.w)+axis*dot(axis,extent)*.72;
+    }else{
+      let streak=min(1.9,length(travel)*.00074*view.screen/max(.075,clip.w));
+      extent+=axis*dot(axis,offset)*streak;
+    }
+  }
+  clip+=vec4f(extent*clip.w/view.viewport,0.,0.);
+  pointUV=offset*vec2f(.5,-.5)+vec2f(.5);
+  return Output(clip,attr,light,pointUV);
+}
+
+@fragment fn fs(data:Output)->@location(0) vec4f {
+  fragCoord=data.clip;
+  attr=data.attr; light=data.light; pointUV=data.pointUV;
+  var q=pointUV-vec2f(.5);
+  var r=dot(q,q)*4.;
+  if(r>=1.){discard;}
+  var seed=attr.w; var glint=light.z;
+  if(attr.x<-.5){
+    var sheet=step(1.5,-attr.x);
+    var bubble=smoothstep(.28,.82,r);
+    let towardSun=vec2f(dot(view.basis[0],sun),-dot(view.basis[1],sun));
+    let highlight=.34*towardSun*inverseSqrt(max(.18,2.-2.*dot(sun,view.basis[2])));
+    var fleck=pow(max(0.,1.-6.*length(q-highlight)),2.);
+    var air=sheet*field(pointUV*.43+vec2f(seed,-seed));
+    var white=mix(vec3f(.54,.73,.87),vec3f(1.,.981,.934),.34+.48*light.x);
+    var alpha=mix(.73+.18*bubble,.51*air,sheet)*(1.-smoothstep(.51,1.,r));
+    let edge=waterFresnel(sqrt(1.-r));
+    return vec4f(white*(.89+.16*light.y)+fleck+.36*glint+edge,alpha*smoothstep(0.,.61,attr.y));
+  }else if(attr.x>.5&&attr.x<1.5){
+    let uv=pointUV*.277+vec2f(seed,-seed)+vec2f(.068*attr.y,.015*view.time);
+    let cloud=textureSample(grainMap,repeatLinear,uv);
+    let a=(1.-r)*smoothstep(.31,.74,cloud.r+.13*cloud.g)*(.135+.155*light.y)*attr.y;
+    let tint=mix(vec3f(.492,.375,.276),vec3f(1.,.841,.615),light.x);
+    return vec4f(tint,a);
+  }else{
+    let albedo=mix(vec3f(.43,.291,.19),vec3f(.92,.756,.544),seed)*(1.-.26*attr.z);
+    let fade=smoothstep(0.,.25,attr.y);
+    if(attr.x>2.5){
+      // One ballistic path for a small spreading fan. Cell centres stay
+      // attached to it as it opens, so sparkle does not turn into noise.
+      let g=textureSampleLevel(grainMap,repeatLinear,vec2f(seed,-seed)+.038*q,0.);
+      let bits=smoothstep(.653,.84,g.b+.13*(g.r-.5)-.117*r);
+      let sparkle=smoothstep(.68,.85,g.a)*light.x;
+      let c=albedo*(.57+.54*light.x+.17*light.y)+vec3f(1.,.82,.55)*sparkle;
+      return vec4f(c,bits*(1.-r*r)*fade*(.39+.61*attr.y));
+    }
+    if(attr.x>1.5){
+      // Ragged crust, warm top edge and occluded underside. Sample the
+      // existing dune texture rather than simulating extra small stones.
+      let crust=textureSampleLevel(grainMap,repeatLinear,q*.091+vec2f(seed,seed*.27),0.);
+      let edge=r+1.28*(crust.r-.41)+.54*(crust.b-.41)+1.37*q.x*q.y*(2.*seed-1.);
+      let cover=1.-smoothstep(.26,.79,edge);
+      let sunward=dot(q,vec2f(dot(sun,view.basis[0]),-dot(sun,view.basis[1])));
+      let facet=sat(.33+2.05*sunward+.94*(crust.r-.43)+.28*crust.b);
+      let c=albedo*(.51+light.x*(.14+.86*facet));
+      return vec4f(c,fade*cover);
+    }
+    let c=albedo*(.62+.45*light.x+.12*light.y)+vec3f(1.,.88,.68)*(glint*1.35);
+    return vec4f(c,(1.-smoothstep(.12,.97,r))*fade);
+  }
+}`
+};
+const simulation=`
+struct Step {
+  dog: vec4f, // world xyz, time
+  motion: vec4f, // horizontal velocity, forward
+  slope: vec4f, // cross slope, grade, drift, climb
+  slide: vec4f, // slide, glide, crossing, speed
+  timing: vec4f, // elapsed, substep duration, packet count, vertex count
+  wind: vec4f, // air motion, vertical impulse, acceleration, stride phase
+  hands: array<vec4f,4>,
+  prev: vec4f,
+}
+struct Packet {point:vec4f, force:vec4f, basis:vec4f, style:vec4f}
+struct Force {bed:atomic<i32>, loose:atomic<i32>, x:atomic<i32>, z:atomic<i32>}
+// data.x distinguishes water (-2,-1), grit (0), dust (1), clods (2), fans of fines (3).
+struct Drop {p:vec4f, v:vec4f, data:vec4f}
+const spraySlots=${spraySlots}u;
+struct DrawDots {vertices:u32, count:atomic<u32>, first:u32, base:u32}
+@group(0) @binding(16) var<storage,read_write> drawDots:DrawDots;
+struct Dot {p:vec4f, info:vec4f, trajectory:vec4f}
+struct Hair {tip:vec4f, speed:vec4f, last:vec4f, grain:vec4f, breeze:vec4f, rate:vec4f}
+@group(0) @binding(0) var<uniform> sim:Step;
+@group(0) @binding(1) var<storage,read> packet:array<Packet>;
+@group(0) @binding(2) var<storage,read_write> force:array<Force>;
+@group(0) @binding(3) var<storage,read> sandIn:array<vec4f>;
+@group(0) @binding(4) var<storage,read_write> sandOut:array<vec4f>;
+@group(0) @binding(5) var heights:texture_storage_2d<rgba16float,write>;
+@group(0) @binding(6) var<storage,read_write> hits:array<atomic<i32>>;
+@group(0) @binding(7) var<storage,read> waterIn:array<vec2f>;
+@group(0) @binding(8) var<storage,read_write> waterOut:array<vec2f>;
+@group(0) @binding(9) var wakes:texture_storage_2d<rgba16float,write>;
+@group(0) @binding(10) var<storage,read_write> drops:array<Drop>;
+@group(0) @binding(11) var<storage,read_write> points:array<Dot>;
+@group(0) @binding(12) var<storage,read_write> contacts:array<vec4f>;
+@group(0) @binding(13) var<storage,read> skin:array<f32>;
+@group(0) @binding(14) var<storage,read_write> hair:array<Hair>;
+@group(0) @binding(15) var<storage,read> anatomy:array<vec4f>;
+
+fn cell(p:vec2i)->u32 {return u32((p.y&511)*512+(p.x&511));}
+fn ring(p:vec2i)->u32 {return u32((p.y&255)*256+(p.x&255));}
+fn frameCenter()->vec2i {return vec2i(round(sim.dog.xz/.012));}
+fn sat(x:f32)->f32 {return clamp(x,0.,1.);}
+${coastHeight}
+fn edge(z:f32)->f32 {return swash(z,sim.dog.w);}
+fn rand(input:u32)->f32 {
+  var a=input;
+  a=(a^(a>>16u))*0x7feb352du;
+  a=(a^(a>>15u))*0x846ca68bu;
+  return f32(a^(a>>16u))/4294967296.;
+}
+// Each packet affects a 24x24 tile. Integer impulses let overlapping
+// toes carve and eject material without read-modify-write races.
+@compute @workgroup_size(8,8)
+fn stamp(@builtin(global_invocation_id) id:vec3u){
+  let e=packet[id.z];
+  let k=i32(e.point.w);
+  let offset=vec2i(id.xy)-vec2i(12);
+  if(k==2){
+    let r=dot(vec2f(offset),vec2f(offset))*.23;
+    if(r<6.){
+      let i=ring(vec2i(round(e.point.xz/.015))+offset);
+      atomicAdd(&hits[i],i32(e.force.x*4800.*(r-1.)*exp(-r)));
+    }
+    return;
+  }
+  if(k!=0){return;}
+  let p=e.point.xz/.012;
+  // A sliding pad shaves ridges unevenly rather than cutting two rails.
+  let shear=sim.slide.y*smoothstep(.029,.041,e.force.x);
+  let radius=e.force.x/.012*(1.+shear*(rand(u32(e.style.z))-.5)*.41);
+  let ij=vec2i(round(p))+offset;
+  let delta=(vec2f(ij)-p)/radius;
+  let u=length(delta);
+  if(u>1.82){return;}
+  let i=cell(ij);
+  let v=u+.06*(rand(i)-.5)+.046*sin(dot(vec2f(ij),vec2f(3.1,5.4)));
+  let wet=e.force.z;
+  let bowl=1.-smoothstep(.46,1.,v);
+  let crust=.72+.57*rand(i*31u);
+  let rim=(1.-smoothstep(0.,.39,abs(v-1.22)))*(.36-.089*dot(e.basis.xy,delta))*crust;
+  let cut=e.force.y*(rim*mix(.39,.92,wet)-bowl*(1.-sim.slide.y*.21))*
+    (1.-shear*(.12+.41*rand(u32(e.style.z)+69u)));
+  atomicAdd(&force[i].bed,i32(round(cut)));
+  if(cut>=0.){return;}
+  let outward=delta/max(.06,u);
+  let push=e.basis.zw;
+  let dest=cell(vec2i(round(p+radius*(outward*.99+.38*push))));
+  let amount=round(-cut*mix(.82,.24,wet));
+  let velocity=amount*e.force.w*(outward*.63+push)*256.;
+  atomicAdd(&force[dest].loose,i32(amount));
+  atomicAdd(&force[dest].x,i32(velocity.x));
+  atomicAdd(&force[dest].z,i32(velocity.y));
+}
+// State is packed bed displacement, moving depth, horizontal momentum.
+// Gather the four neighbours' outgoing flux using the same CFL limiter
+// as the source. This avoids a float atomic and conserves moving mass.
+fn flux(v:vec4f)->vec2f{
+  let slip=v.zw/max(.00001,v.y)*sim.timing.y/.012;
+  return slip*(.87/max(.87,abs(slip.x)+abs(slip.y)));
+}
+fn total(v:vec4f)->f32{return v.x+v.y;}
+@compute @workgroup_size(8,8)
+fn erode(@builtin(global_invocation_id) id:vec3u){
+  let q=vec2i(id.xy)-vec2i(256);
+  let ij=frameCenter()+q;
+  let xy=ij&vec2i(511);
+  let i=cell(ij);
+  let impulse=vec4f(f32(atomicExchange(&force[i].bed,0)),f32(atomicExchange(&force[i].loose,0)),
+    f32(atomicExchange(&force[i].x,0))/256.,f32(atomicExchange(&force[i].z,0))/256.)*.00039;
+  let prev=sandIn[i];
+  var v=vec4f(0.);
+  if(all(abs(q)<vec2i(253))&&all(abs(ij-vec2i(sim.prev.xy))<vec2i(253))){
+    let dt=sim.timing.y;
+    let vel=abs(flux(prev));
+    var flow=prev.yzw*(1.-vel.x-vel.y);
+    let slope=sim.motion.zw*sim.slope.y+vec2f(sim.motion.w,-sim.motion.z)*sim.slope.x;
+    var smoothBed=0.;
+    var diff=vec2f(0.);
+    let dirs=array<vec2i,4>(vec2i(-1,0),vec2i(1,0),vec2i(0,-1),vec2i(0,1));
+    for(var k=0u;k<4;k++){
+      let dir=vec2f(dirs[k]);
+      let nb=sandIn[cell(ij+dirs[k])];
+      flow+=nb.yzw*max(0.,-dot(dir,flux(nb)));
+      let dh=total(nb)-total(prev);
+      diff+=dir*dh;
+      smoothBed+=sign(dh)*max(0.,abs(dh)-.009);
+    }
+    if(all(prev==vec4f(0.))&&flow.x==0.&&smoothBed==0.&&all(impulse==vec4f(0.))){
+      sandOut[i]=vec4f(0.);textureStore(heights,xy,vec4f(0.));return;
+    }
+    let pos=vec2f(ij)*.012;
+    let coast=pos.x-shore(pos.y);
+    let dry=smoothstep(.45,2.52,coast);
+    let wash=smoothstep(-.055,.025,edge(pos.y)-coast);
+    let keep=exp(-dt*wash*6.1);
+    let motion=flow.yz*exp(-dt*5.)-dt*flow.x*5.7*(slope+diff/.024);
+    let moving=flow.x*exp(-dt*(15.-dry*9.));
+    v=vec4f(prev.x+flow.x-moving+smoothBed*min(.141,dt*(1.8+dry*4.2)),moving,
+       motion*(moving/max(.000001,flow.x)))*keep;
+    v.x=clamp(v.x+impulse.x*(1.-.51*smoothstep(0.,.026,-v.x)),mix(-.016,-.041,dry),.035);
+    v+=vec4f(0.,impulse.yzw);
+    if(v.y<.000002){v=vec4f(v.x+v.y,0.,0.,0.);}
+  }
+  sandOut[i]=v;
+  textureStore(heights,xy,vec4f(total(v),v.y,v.zw));
+}
+// A damped second-order wave equation, with absorbing outer cells.
+@compute @workgroup_size(8,8)
+fn wave(@builtin(global_invocation_id) id:vec3u){
+  let q=vec2i(id.xy)-vec2i(128);
+  let ij=vec2i(round(sim.dog.xz/.015))+q;
+  let i=ring(ij);
+  let kick=f32(atomicExchange(&hits[i],0))*.000001;
+  let a=waterIn[i];
+  let e=vec2i(1,0);
+  let lap=waterIn[ring(ij+e)].x+waterIn[ring(ij-e)].x+
+          waterIn[ring(ij+e.yx)].x+waterIn[ring(ij-e.yx)].x-4.*a.x;
+  let fade=1.-smoothstep(106.,125.,f32(max(abs(q.x),abs(q.y))));
+  // Store vertical change per nominal step, so high refresh rates do
+  // not double the wave speed. Substeps bound the 2D Courant number.
+  let h=clamp(60.*sim.timing.y,0.,1.2);
+  let rise=pow(.952,h)*a.y+.32*h*lap+kick;
+  let next=clamp((a.x+h*rise)*fade,-.02,.02);
+  waterOut[i]=vec2f(next,rise*fade);
+  textureStore(wakes,ij&vec2i(255),vec4f(next,0.,0.,1.));
+}
+@compute @workgroup_size(4)
+fn feel(@builtin(local_invocation_index) id:u32){
+  let p=sim.hands[id].xy;
+  let v=sandIn[cell(vec2i(round(p/.012)))];
+  contacts[id]=vec4f(p,total(v),sim.dog.w);
+}
+// Packet type 1 is sand, 2 is a breaking sheet of water, 3 a wet
+// coat, 4 a gust. Birth, integration, collision and culling stay on GPU.
+@compute @workgroup_size(64)
+fn emit(@builtin(global_invocation_id) id:vec3u){
+  let e=packet[id.y];
+  let k=i32(e.point.w);
+  if(k==0||id.x>=u32(e.style.x)){return;}
+  let i=(u32(e.style.y)+id.x)%spraySlots;
+  let key=i*751u+u32(e.style.z);
+  let r=rand(key);let q=rand(key+1u);let h=rand(key+2u);
+  let dir=e.basis.xy;let right=vec2f(dir.y,-dir.x);
+  let fan=select(-1.,1.,(id.x&1u)==1u);
+  let wing=select(fan,e.force.z,e.force.z!=0.);
+  let speed=sim.slide.w;let slide=sim.slide.x;
+  var pos=e.point.xyz;
+  var velocity=vec2f(0.);var lift=0.;var size=0.;var life=0.;var tag=0.;
+  var wet=e.force.y;var flying=0.;
+  if(k==1){
+    // A toe peels up small wedges of sand. Each group starts together
+    // at the lip of the print. Its coarse core stays low, fines escape.
+    let family=u32(e.style.z)*2371u+(id.x/6u)*97u;
+    let lane=id.x%6u;
+    let angle=rand(family);
+    let energy=rand(family+1u);
+    let fanOut=rand(family+2u)-.5;
+    let dust=id.x%24u==5u&&wet<.56;
+    let core=lane==0u&&energy>.28;
+    let fines=lane==4u&&(energy>.56||e.force.x>25.);
+    let fine=lane>=4u;
+    let wetDrag=1.-.31*wet;
+    let drive=smoothstep(3.,38.,e.force.x);
+    let slip=sim.slide.y;
+    let pace=(.45+.26*speed+.23*slide)*(.43+.57*drive)*wetDrag;
+    let a=e.basis.z+fanOut*(1.15+.54*slide);
+    let cut=-vec2f(sin(a),cos(a));
+    let skid=sim.motion.xy*slip*(.4+.41*energy);
+    let lateral=right*(sim.slope.z*.86+wing*(.08+.37*angle+.34*slide));
+    let throwDir=cut*pace*(.36+.87*energy)+lateral-dir*(1.26*sim.slope.w);
+    let breakup=select(.14+.19*drive,.54,fine)*(1.-.42*wet);
+    velocity=throwDir+skid+(right*(r-.5)+dir*(q-.5))*breakup;
+    let normalSlope=sim.slope.y*dot(dir,velocity)+sim.slope.x*dot(right,velocity);
+    lift=(.41+.74*angle+.17*drive)*pace+(.13+slide*.23)+
+      (h-.5)*breakup+select(0.,.19+.53*q,fine)+clamp(normalSlope,-1.1,1.5);
+    if(core){lift*=.66+.19*q;}
+    if(fines){
+      lift+=.43*r*drive-.16;
+      velocity+=right*(h-.5)*1.17+cut*(2.03*q-.37)*drive;
+    }
+    // A scraping pad runs a low sheet to either side. A driving paw
+    // punches up through it as the hind toes release.
+    let skim=slip*(.89-.68*drive);
+    lift=mix(lift,.23+.42*r+min(.21,normalSlope),skim);
+    velocity+=right*(wing*skim*(.54+.81*h));
+    if(dust){lift=.39+.46*q;velocity=.46*velocity+.12*sim.motion.xy;}
+    tag=select(select(select(0.,2.,core),3.,fines),1.,dust);
+    flying=select(0.,1.,fine);
+    let clod=(.0027+.0039*energy*h)*(.56+.44*drive)*(1.+.49*wet);
+    size=select(select(.00071+.00188*h*h,clod,core),.038+.062*r,dust);
+    if(fines){size=(.011+.017*r)*(1.-.25*wet)*(.67+.33*drive)*(1.-.55*skim);}
+    life=select(.31+.21*energy,.38+.23*r,fine)*(1.-.46*skim);
+    let off=right*(fanOut*.05+.004*(r-.5))+cut*(.012+.016*angle);
+    let lip=pos.xz+off;
+    pos=vec3f(lip.x,sand(lip)+.008+.003*h,lip.y);
+  }else if(k==2){
+    let mist=id.x%4u!=0u;
+    let spray=select(-wing,wing,id.x%6u!=0u)*(.45+1.65*r)*(.42+.2*speed);
+    velocity=dir*speed*(.18+.49*q-.26*r)+right*spray;
+    lift=select(.79+.92*r,.53+1.9*h*h,mist)*(.6+.15*speed);
+    size=select(.012+.029*q,.002+.007*q*q,mist);
+    life=select(.11+.11*r,.32+.21*r,mist);tag=select(-2.,-1.,mist);
+  }else if(k==3){
+    let delay=.134*q;
+    let t=e.force.x-delay;
+    let spin=e.force.w*smoothstep(0.,.09,t)*(1.-smoothstep(.47,.79,t))*
+      cos(6.283185*t*(4.74-.93*t))*(29.78-11.69*t);
+    if(abs(spin)<4.+13.*h){return;}
+    let along=.305-.564*q;
+    let offset=right*sign(spin)*(.028+.097*r)+dir*along;
+    pos+=vec3f(offset.x,.265+.081*(1.-q)-.113*r+along*e.basis.z,offset.y);
+    velocity=.73*sim.motion.xy+right*spin*(.048+.076*rand(key+5u))+dir*(.76*h-.38);
+    lift=.38+1.43*rand(key+4u)-.52*r;size=.002+.005*h*h;
+    life=.23+.28*r;tag=-1.;
+  }else{
+    let loc=pos.xz+vec2f(r*1.55-1.41,q*4.-2.85);
+    pos=vec3f(loc.x,sand(loc)+.015,loc.y);
+    velocity=vec2f(1.6+1.54*e.force.x,.48+h*.58);
+    lift=.43+q*.93;size=select(.002,.065,id.x==0u);
+    tag=select(0.,1.,id.x==0u);life=.36+.21*q;
+  }
+  drops[i]=Drop(vec4f(pos,size),vec4f(velocity.x,lift,velocity.y,life),vec4f(tag,wet,rand(key+8u),select(-life,life,flying>0.)));
+}
+@compute @workgroup_size(64)
+fn moveDrops(@builtin(global_invocation_id) id:vec3u){
+  let i=id.x;
+  var a=drops[i];
+  // The reserved tracers skim loose material that is already moving.
+  // Follow the solver's momentum even after the paw has left the slope.
+  if(i>=spraySlots&&a.v.w<=0.&&sim.timing.x>0.){
+    let key=i*541u+u32(floor(sim.dog.w*120.))*137u;
+    let dir=sim.motion.zw;
+    let pad=sim.hands[i%4u].xy;
+    let pos=pad+vec2f(rand(key)-.5,rand(key+1u)-.5)*.31-dir*(.33*rand(key+2u));
+    let layer=sandIn[cell(vec2i(round(pos/.012)))];
+    let speed=layer.zw/max(.00001,layer.y);
+    if(layer.y>.00032&&dot(speed,speed)>.033&&pos.x-shore(pos.y)>.5){
+      let r=rand(key+3u);
+      let life=.105+.154*r;
+      let y=sand(pos)+total(layer)+.002;
+      let velocity=clamp(speed,vec2f(-2.),vec2f(2.))*(.81+.34*r);
+      a=Drop(vec4f(pos.x,y,pos.y,.00074+.00082*r),
+        vec4f(velocity.x,.21+.56*r,velocity.y,life),vec4f(0.,0.,rand(key+4u),-life));
+    }
+  }
+  if(a.v.w<=0.){return;}
+  let dt=sim.timing.x;
+  var p=a.p.xyz;var v=a.v.xyz;
+  let swirl=sin(sim.dog.w*12.+a.data.z*42.);
+  let dust=a.data.x==1.;
+  if(a.data.w>0.){
+    let drag=select(2.3,5.2,dust);
+    v+=vec3f(.68+.4*swirl-v.x,0.,.32+.43*swirl-v.z)*drag*dt;
+  }
+  v.y+=select(-8.7,(.08+.29*swirl-v.y)*7.2,dust)*dt;
+  p+=dt*v;
+  let floorY=sand(p.xz)+total(sandIn[cell(vec2i(round(p.xz/.012)))]);
+  var age=a.v.w-dt;
+  if(v.y<0.&&p.y<floorY){
+    if(a.data.x==0.&&a.data.z>.57&&v.y> -2.7&&a.data.y<.69){
+      p.y=floorY+.002;v*=vec3f(.51,-.24,.51);a.data.z*=.47;
+    }else{age=0.;}
+  }
+  let opacity=sat(age/abs(a.data.w));
+  a.p=vec4f(p,a.p.w);a.v=vec4f(v,age);drops[i]=a;
+  if(age<=0.){return;}
+  // Loose grains separate from the core during the first part of flight.
+  let breakup=select(1.,mix(.42,1.,smoothstep(.56,.96,opacity)),a.data.x==2.);
+  let spread=select(1.,.58+1.92*(1.-opacity),a.data.x==3.);
+  let radius=a.p.w*breakup*spread+select(0.,.063*(1.-opacity),dust);
+  let slot=atomicAdd(&drawDots.count,1u);
+  points[slot]=Dot(vec4f(p,radius),vec4f(a.data.x,opacity,a.data.y,a.data.z),vec4f(v,1.-opacity));
+}
+// One persistent second-order spring per follicle. Previous deformed
+// positions supply the local inertial drag as the dog turns and shakes.
+@compute @workgroup_size(64)
+fn comb(@builtin(global_invocation_id) id:vec3u){
+  let i=id.x;if(i>=u32(sim.timing.w)){return;}
+  let base=22u*i;
+  let p=vec3f(skin[base],skin[base+1u],skin[base+2u]);
+  // The animated surface supplies two axes and an anatomical region.
+  // Grow the coat around the spine, down the ruff and behind each thigh.
+  let n=vec3f(skin[base+3u],skin[base+4u],skin[base+5u]);
+  let z=vec3f(skin[base+6u],skin[base+7u],skin[base+8u]);
+  let x=vec3f(skin[base+15u],skin[base+16u],skin[base+17u]);
+  let region=i32(skin[base+18u]);
+  let a0=anatomy[i];let u=a0.x;let v=a0.y;let t=a0.z;let leg=a0.w;
+  var local=vec3f(0.,-.9,-.37);var loft=.12;
+  if(region==1){
+    let crown=smoothstep(-.5,.93,v);
+    let hip=1.-smoothstep(.2,.45,t);
+    let mantle=smoothstep(.64,.78,t)*(1.-smoothstep(.8,.97,t));
+    local=vec3f(u*(.28+.48*hip+.59*mantle),-.84+.78*crown-.52*hip*(1.-smoothstep(.07,.195,t)),-.58-.84*crown);
+    loft=.13+.34*hip+.35*mantle;
+    // Continue the dorsal flow onto the tail. Light tufts comb down
+    // the cap, picking up the outward sweep only on the hip.
+    let tail=1.-smoothstep(-.13,.135,t);
+    local.x+=.58*u*hip*(1.-crown);
+    local=mix(local,vec3f(.24*u,-.89,-1.27),tail);
+    loft=mix(loft,.26,tail);
+  }else if(region==2){
+    local=vec3f(1.21*u,-.62+.39*smoothstep(.16,.87,t),-.97-.27*abs(u));
+    loft=.65;
+  }else if(region==3){
+    let flare=smoothstep(.08,.31,t)-1.48*smoothstep(.31,.57,t);
+    let skirt=smoothstep(.06,.25,t)*(1.-smoothstep(.39,.58,t));
+    let feather=skirt*(1.-smoothstep(-.77,.28,v));
+    let foot=sim.hands[select(2u,3u,leg>0.)];
+    let hem=.81*foot.w-.68*foot.z;
+    local=vec3f((.54*u+leg*(.49*flare+.21*hem))*skirt,
+      -.69-.52*smoothstep(.12,.48,t)+.39*hem*feather,-.28-.79*skirt-.45*feather);
+    loft=.15+.59*skirt+.23*feather;
+  }else if(region==4){local=vec3f(0.,1.,-.15);}
+  else if(region==5){
+    // Fade the short facial coat into the longer nape behind the ears.
+    let nape=1.-smoothstep(.15,.39,t);
+    local=mix(vec3f(.65*u,.69*v-.21,-1.5),vec3f(1.05*u,-.63,-1.1),nape);
+    loft=.035+.31*nape;
+  }
+  let brush=x*local.x+cross(z,x)*local.y+z*local.z;
+  let tuft=skin[base+19u];
+  let uv=vec2f(skin[base+13u],skin[base+14u]);
+  let dt=clamp(sim.timing.x,.003,.067);
+  var a=hair[i];
+  // Store the surface relative to the dog. World translation already
+  // enters through air velocity, and must not be counted as skin motion.
+  let offset=p-sim.dog.xyz;
+  let delta=select(vec3f(0.),(offset-a.last.xyz)/dt,a.last.w>0.);
+  let forward=sim.motion.zw;
+  let side=vec2f(forward.y,-forward.x);
+  let motion=delta.xz;
+  let breeze=sin(sim.wind.w+dot(uv,vec2f(.28,.72))+.64*tuft);
+  let root=vec3f(sim.wind.x-.17*dot(motion,side),sim.wind.y-.11*delta.y,
+      .14*sim.slide.w+.035*sim.wind.z+.095*dot(motion,forward));
+  let goal=clamp(vec4f(root,breeze*min(1.,sim.slide.w*.38)+.57*sim.wind.y),vec4f(-1.24),vec4f(1.24));
+  // Wind is in beach coordinates. The apparent wind depends on
+  // velocity over the ground, including sideways slip. Local eddies
+  // travel over adjacent tufts with a shared phase.
+  let wet=sim.prev.z*(1.-.75*smoothstep(.09,.34,p.y-sim.dog.y));
+  let tm=sim.dog.w;
+  let gust=.51+.25*sin(.81*tm-.09*p.z)+.17*cos(1.56*tm+.05*p.x)+.07*sin(3.74*tm);
+  let azimuth=.83*sin(.55*tm-.026*p.z)+.38*sin(.97*tm);
+  let breezeDir=vec2f(cos(azimuth),sin(azimuth));
+  let air=breezeDir*(.48+1.93*gust)-sim.motion.xy;
+  let ripple=sin(dot(p.xz-sim.dog.xz,vec2f(13.,-24.))+32.*p.y-14.*tm+1.6*tuft);
+  // A gust crosses several locks together. The long coat lags local
+  // skin motion even in still air. Subtract whole-body translation,
+  // which already contributes to the relative wind above.
+  let relative=length(air);
+  let feather=smoothstep(.008,.018,skin[base+12u]);
+  let softness=(.34+.66*feather)*(.7+.62*loft)*(1.-.72*wet);
+  let flutter=sin(17.*dot(p.xz-sim.dog.xz,forward)+12.*(p.y-sim.dog.y)
+      +.9*tuft-10.*tm+.72*breeze);
+  let windVel=vec3f(air.x,.76*ripple+.44*breeze,air.y);
+  let gustTarget=(windVel-.7*n*dot(windVel,n))*(.035+.0065*ripple)/(1.+.095*relative);
+  let localMotion=clamp(vec3f(motion.x,delta.y,motion.y),vec3f(-1.6),vec3f(1.6));
+  let inertia=-.22*localMotion+.46*vec3f(0.,sim.wind.y,0.)
+       +.012*sim.wind.z*vec3f(forward.x,0.,forward.y);
+  let lift=vec3f(side.x*flutter,.64*flutter+.47*ripple,side.y*flutter);
+  let eddy=lift*(.014+.104*smoothstep(.45,5.2,relative));
+  // The outer coat can flex under impact without turning a gust into
+  // a permanent bend. Cap passive wind deflection in metres.
+  let blown=softness*(gustTarget+eddy);
+  let tipTarget=softness*inertia+blown*min(1.,.0046/max(.0001,length(blown)*skin[base+12u]));
+  let spring=26.+11.*tuft-8.*loft+6.*wet;
+  let w=vec4f(16.,20.,18.,24.)*(1.33-.39*loft+.13*tuft);
+  let substeps=clamp(i32(ceil(dt*120.)),1,8);
+  let h=dt/f32(substeps);
+  for(var j=0;j<substeps;j++){
+    a.speed=(a.speed+h*w*w*(goal-a.tip))/(1.+1.14*w*h);
+    a.tip+=h*a.speed;
+    a.rate=(a.rate+h*spring*spring*(vec4f(tipTarget,0.)-a.breeze))/(1.+(1.16-.28*softness)*spring*h);
+    a.breeze+=h*a.rate;
+  }
+  a.grain=vec4f(brush-n*dot(n,brush),loft);
+  a.last=vec4f(offset,1.+wet);hair[i]=a;
+}`;
+const identity=[[1,0,0],[0,1,0],[0,0,1]];
+function vec(B,[x,y,z]){return add(add(mul(B[0],x),mul(B[1],y)),mul(B[2],z))}
+function rotate(B,a=0,b=0,c=0){
+  let [x,y,z]=B;
+  const turn=(u,v,t)=>[add(mul(u,cos(t)),mul(v,sin(t))),add(mul(u,-sin(t)),mul(v,cos(t)))];
+  [z,x]=turn(z,x,b);[z,y]=turn(z,y,a);[x,y]=turn(x,y,c);
+  return [x,y,z];
+}
+function frame(o,B=identity){
+  const at=p=>add(o,vec(B,p));
+  return {at,B,sub:(p,a=0,b=0,c=0)=>frame(at(p),rotate(B,a,b,c)),
+    part:(p,r,col,m=0,a=0,b=0,c=0)=>part(at(p),r,col,m,rotate(B,a,b,c))};
+}
+let smoothParts=[];
+
+function part(p,r,col,m=0,B=identity){
+  smoothParts.push(...p,...mul(B[0],r[0]),...mul(B[1],r[1]),...mul(B[2],r[2]),...col,m);
+}
+function link(a,b,r,col,m=0,wide=1){
+  const y=unit(sub(b,a)),x=unit(cross(y,abs(y[2])<.9?[0,0,1]:up));
+  part(lerp(a,b,.5),[r,hypot(...sub(a,b))*.5+r*.58,r*wide],col,m,[x,y,cross(x,y)]);
+}
+// Solve the load-bearing frame first, then loft muscle cross sections around it.
+// The chain runs from the sacrum through the lumbar bend to the shoulder blades.
+// Opposed neck pulls rotate three short links. Each ear separately turns
+// towards a target and flattens in the wind. The rim has its own spring.
+// Look at one nearby point, check a detail or two, then rest. Draw
+// new targets only at events. The camera never steers the dog's neck.
+function attention(){
+  return {seed:7741,rest:0,open:0,wait:.52,age:0,checks:0,watching:false,x:0,y:0,ear:0};
+}
+// Once the paws settle, compare the skyline on both sides of the nose.
+// Use the neutral eye position, so turning the head cannot steer the next look.
+function outlook(d){
+  const reach=.32*cos(d.terrainPitch);
+  const x=d.x+reach*sin(d.yaw),z=d.z+reach*cos(d.yaw);
+  const eye=d.y+.33+.32*sin(d.terrainPitch);
+  function skyline(angle){
+    const s=sin(d.yaw+angle),c=cos(d.yaw+angle);
+    let rise=-1;
+    for(const r of [.65,1.3,2.6,5,9]){
+      const h=max(0,terrain(x+s*r,z+c*r));
+      rise=max(rise,(h-eye)/r);
+    }
+    return atan2(rise,1);
+  }
+  const ahead=skyline(0);
+  const flank=s=>.28*skyline(.38*s)+.44*skyline(.79*s)+.28*skyline(1.28*s);
+  const left=flank(1),right=flank(-1);
+  const gap=right-left;
+  // Prefer the route already in front if it has the clearest view.
+  const gain=ahead-min(left,right);
+  const room=smooth(-.10,.12,gain);
+  const contrast=smooth(.055,.55,abs(gap));
+  // Facing directly into a dune, either shoulder may be clearer.
+  // Break a tie once using the current glance, never alternate by timer.
+  const wall=.63*smooth(.22,.51,ahead)*smooth(.055,.16,gain);
+  const a=d.attention;
+  const side=abs(gap)>.018?Math.sign(gap):Math.sign(a.x||(a.seed<2147483648?-1:1));
+  return side*max(contrast*room,wall);
+}
+function lookAround(d){
+  const a=d.attention;
+  // Wait for the last braking step (or a shake) to finish. The terrain
+  // is static until the next start, so hold one preference for this stop.
+  if(d.go||d.stop||d.shakeAge<.85){a.rest=0;a.open=0}
+  else{
+    if(a.rest<.14&&a.rest+dt>=.14)a.open=outlook(d);
+    a.rest+=dt;
+  }
+  a.age+=dt;a.wait-=dt;
+  if(a.wait<=0){
+    const rand=()=>{
+      a.seed=(Math.imul(1664525,a.seed)+1013904223)>>>0;
+      return a.seed/4294967296;
+    };
+    a.age=0;
+    if(!a.watching){
+      const side=rand()<.5?-1:1;
+      a.watching=true;
+      a.x=side*(.34+.61*rand());a.y=rand()*1.45-.83;
+      a.ear=side*(.42+.58*rand());
+      a.checks=1+floor(2*rand());a.wait=.24+.29*rand();
+    }else if(a.checks>0){
+      a.checks--;
+      a.x=clamp(a.x*.65+(rand()-.5)*1.15,-1,1);
+      a.y=clamp(a.y+(rand()-.47)*.98,-1,1);
+      a.ear*=.33+.34*rand();a.wait=.16+.26*rand();
+    }else{
+      a.watching=false;a.x=a.y=a.ear=0;
+      a.wait=.53+1.37*rand()+.61*smooth(.1,2.4,d.speed);
+    }
+  }
+  return a;
+}
+function orient(d,wave,runAmt){
+  const a=lookAround(d),idle=1-smooth(.06,1.35,d.speed);
+  const busy=1-.8*smooth(.18,1.3,abs(d.turn));
+  const interest=mix(.22*busy,1,idle)*(1-.86*d.slide);
+  const running=smooth(.16,1.32,d.speed);
+  const steer=clamp(d.turn+.5*d.edgeTurn,-2,2)*running;
+  // The eyes and near ear lead. Only a small residual travels through
+  // the neck. Suppress exploration during turns without locking the eyes.
+  // Notice the opening with the eyes and the nearer ear before the
+  // shoulders relax. Keep the tiny checks and vary how far we return.
+  const eyes=a.open*smooth(.14,.29,a.rest);
+  const listen=a.open*smooth(.20,.41,a.rest);
+  const bias=a.open*smooth(.27,.78,a.rest);
+  const first=1-smooth(1.2,3.6,a.rest);
+  const curiosity=.047+.054*(a.seed/4294967296)+.036*first+(a.watching ? .05 : 0);
+  const glance=a.x*interest*(1-.32*abs(bias));
+  const lead=.104*eyes-.064*bias;
+  spring('eyePan',clamp(a.x*(.062+.128*interest)*(1-.40*abs(eyes))+.04*steer+lead,-.21,.21),54,.91);
+  spring('eyeLift',a.y*(.043+.082*interest),49,.88);
+  const sideSpeed=d.vx*cos(d.yaw)-d.vz*sin(d.yaw);
+  const path=atan2(sideSpeed,max(.55,d.speed));
+  const travel=.026*steer+.042*path*running;
+  spring('gaze',travel+.059*glance+curiosity*bias,25,.88);
+  const brace=.17*runAmt+.16*d.slide+.22*d.compression;
+  const pullL=spring('pullL',brace+max(0,d.gaze),16,.79);
+  const pullR=spring('pullR',brace+max(0,-d.gaze),16,.79);
+  const flex=pullL-pullR;
+  const base=spring('neckBase',.33*flex+.032*bias,14,.8);
+  const mid=spring('neckMid',.40*flex+.13*(d.gaze-flex),19,.8);
+  spring('atlasYaw',d.gaze-base-mid,24,.84);
+  // The feet carry the head a little from side to side while the muzzle
+  // stays on course. Keep the vertical wave from the foreleg landing.
+  const bound=runAmt*(1-.72*d.surf)*(1-.43*d.slide);
+  const sideLoad=feet[1].load-feet[0].load;
+  spring('neckSway',bound*(.008*d.haunch+.009*sideLoad)
+    +.024*d.bankSide*(d.loss-.62*d.scramble),29,.79);
+  spring('neckRise',bound*(.129*d.ribs-.205*d.dip+.039*sin(wave-.54)),32,.68);
+  spring('reach',.652*runAmt+.146*d.climb-.115*d.slide+.14*d.compression-.009*idle*a.y,16,.79);
+  const lift=.032*a.y*interest+.006*d.breath.flow*idle;
+  spring('nod',-.33*d.terrainPitch-.76*(d.pitch-d.terrainPitch)+.049*bound*cos(wave-.45)-.085*d.compression+lift,21,.74);
+  for(const [side,key] of [[-1,'R'],[1,'L']]){
+    const cue=a.ear*exp(-a.age*4)*(.34+.66*idle);
+    const swivel=side*(.11*glance+.032*steer+.16*cue+.114*listen-.067*bias);
+    const call=.32*d.scramble+.18*max(0,side*cue);
+    const forward=clamp(.36+swivel+.43*call);
+    const back=clamp(.08+.45*runAmt+.24*d.slide-.20*swivel-.54*call);
+    const draw=spring('draw'+key,forward,25,.78);
+    const pin=spring('pin'+key,back,22,.65);
+    spring('prick'+key,clamp(.67+.36*draw-.61*pin+.22*call),19,.62);
+    spring('aim'+key,.64*pin-.86*draw,28,.61);
+  }
+}
+function animateEars(d,run,accel){
+  // Sample the compensated head motion at the physics rate. Measuring in
+  // the slope frame rejects the acceleration of the camera over a crest.
+  const head=torso(d,feet).neck.head.at(zero);
+  const y=dot(sub(head,[d.x,d.y,d.z]),rotate(identity,d.terrainPitch,d.yaw,d.terrainRoll)[1]);
+  const speed=(y-(d.pollY??y))/dt;
+  const heave=clamp((speed-(d.pollSpeed??speed))/dt,-24,24);
+  d.pollY=y;d.pollSpeed=speed;
+  spring('ears',clamp(.065*d.speed+.011*heave+.038*accel+.47*d.impact,-.46,.83),52,.66);
+  d.impact*=exp(-dt*32);
+  for(const side of [-1,1]){
+    const k=side>0?'L':'R';
+    const torque=side*(.55*d.shakeHead+.051*d.gazeRate+.011*d.haunchRate+.11*d.haunch+.025*d.rollRate);
+    const yaw=d['aim'+k];
+    const seat=spring('base'+k,.24*d.ears+.16*yaw+.23*torque,64,.8);
+    const mid=spring('fold'+k,seat+.28*d.ears+.35*torque,41+side*2,.54);
+    spring('rim'+k,mid+.25*d.ears+.36*torque+.03*run*sin(clock*12+side),33+side*2,.36);
+  }
+}
+function neckRig(d,chest){
+  // Frames at the base of the neck, mid-neck and skull. The ruff spans
+  // the moving attachment sites from the scapulae to the ears.
+  const low=clamp(d.reach/.65);
+  const slope=rotate(identity,d.terrainPitch,d.yaw,d.terrainRoll)[1];
+  const tilt=Math.asin(clamp(dot(chest.B[2],slope),-.98,.98))*low;
+  // Rotate through the three joints, preserving every neck segment
+  // length. Leave the stride visible on level ground. Use stronger
+  // correction on the climb, when the dog reaches down into the bank.
+  function pose(counter){
+    const base=chest.sub([0,.029,.156],-.73*d.reach-.44*tilt+.72*counter,d.neckBase+.82*d.neckSway,-.12*d.roll-.17*d.neckSway);
+    const mid=base.sub([0,.056,.043],-.27*d.reach-.39*tilt+.28*counter,d.neckMid+.36*d.neckSway,-.23*d.roll-.19*d.neckSway);
+    const atlas=mid.sub([0,.052,.034],d.nod+d.reach-.146-.17*tilt-.9*counter,d.atlasYaw-1.13*d.neckSway,-.38*d.roll+.078*d.gaze+.13*d.neckSway);
+    return {base,mid,atlas,head:atlas.sub([0,.026,.044],0,(.23-.20*low)*d.shakeHead,(.49-.27*low)*d.shakeHead)};
+  }
+  const rest=pose(0);
+  const height=dot(sub(rest.head.at(zero),[d.x,d.y,d.z]),slope);
+  const follow=mix(2.76,4.84,max(d.climb,d.surf));
+  const angle=(.285-.074*d.climb-.017*d.loss-.008*d.descent-height)*follow
+    +.097*(1-d.climb)*(1-d.surf)+d.neckRise;
+  return pose(clamp(angle,-.49,.52)*low);
+}
+function pinnaFrames(d,head){
+  return [-1,1].map(s=>{
+    const k=s<0?'R':'L',pin=d['pin'+k],aim=d['aim'+k],tip=d['rim'+k];
+    const lift=d['prick'+k],draw=d['draw'+k];
+    const root=head.sub([s*(.062-.006*lift),.042+.008*lift,-.023+.011*(draw-pin)],
+      -.038+.37*pin-.13*draw+d['base'+k],s*(.39+.9*aim),-s*(.59-.27*lift+.14*pin+.12*d.ears));
+    // Orient each span *before* advancing its endpoint. A rotating end
+    // cap alone cannot displace a tip relative to its root.
+    const mid=.35*Math.tanh(d['fold'+k]/.35),lag=.47*Math.tanh(tip/.47)-mid;
+    const bend=root.sub(zero,.71*mid,s*.12*aim,-s*.57*mid);
+    const fold=bend.sub([0,.048,0],.81*lag+.36*mid,s*.14*aim,-s*(.61*lag+.33*mid));
+    const end=fold.sub([0,.05,0],.19*tip,s*.10*aim,-s*.12*tip);
+    return {root,fold,end,pin,aim,s,tip,lift,draw};
+  });
+}
+// Solve the digitigrade chain from the planted pad. Choose the direction
+// of the metacarpus/metatarsus first, then intersect the two long bones.
+// Near full extension the wrist or hock straightens before the girdle gives.
+const hindUpper=.088,hindLower=.086,hindPastern=.048;
+const hindReach=hindUpper+hindLower+hindPastern-.002;
+function limbIK(base,root,blade,paw,f,swing,tuck){
+  const front=f.front,s=f.side;
+  // Short radius / tibia and compact pasterns keep the rib cage low.
+  const upper=front?.080:hindUpper,lower=front?.075:hindLower,distal=front?.036:hindPastern;
+  const limit=upper+lower-.002;
+  const direct=unit(sub(paw,root));
+  // In flight rein in the swing, keeping the girdle on the skeleton.
+  // A loaded pad stays at its exact world-space contact instead.
+  const range=hypot(...sub(paw,root)),excess=max(0,range-distal-limit);
+  // Transfer the last part of the reach into the shoulder before
+  // contact. A loaded foot stays planted when the sand gives way.
+  const give=excess*(f.down?1:front?f.approach:0);
+  if(give>0){
+    const move=mul(direct,give);
+    root=add(root,move);if(front)blade=add(blade,move);
+  }
+  if(excess>give)paw=sub(paw,mul(direct,excess-give));
+  const ray=sub(paw,root);
+  const sweep=clamp(swing/.182,-1,1);
+  const roll=front?-.12+.73*sweep-f.flex*(.99-.96*sweep):
+    .40+.93*sweep+f.flex*(-.75+1.44*smooth(-.105,.064,swing));
+  let preferred=vec(base.B,[0,-cos(roll),sin(roll)]);
+  if(tuck>0){
+    // Curl the toes under the wrist / hock on the uphill side. Keep
+    // elbow and stifle clear of the singularity at a fully folded leg.
+    const y=clamp((ray[1]+.034)/distal,-.82,.82);
+    const forward=unit([base.B[2][0],0,base.B[2][2]]);
+    const curl=add(mul(up,y),mul(forward,(front?-1:1)*sqrt(1-y*y)));
+    preferred=unit(lerp(preferred,curl,tuck));
+  }
+  const adjust=smooth(limit-.037,limit,hypot(...sub(ray,mul(preferred,distal))));
+  const axis=unit(lerp(preferred,direct,adjust));
+  const joint=sub(paw,mul(axis,distal));
+
+  const span=sub(joint,root),len=max(.0001,hypot(...span)),line=unit(span);
+  // A pole projected onto the bend plane stays stable in a banked skid
+  // even when the hock moves almost directly out to the side.
+  const pole=vec(base.B,[s*.11,-.095,front?-1:1]);
+  const bend=unit(sub(pole,mul(line,dot(line,pole))));
+  const along=(upper*upper+len*len-lower*lower)/(2*len);
+  const hinge=add(add(root,mul(line,along)),mul(bend,sqrt(max(0,upper*upper-along*along))));
+  const toeAngle=f.flex*(front?-.42+.59*sweep:-.87+1.04*sweep);
+  return {front,s,root,blade,hinge,joint,paw,load:f.load,swing,flex:f.flex,toeAngle,give};
+}
+// Leave the knee folded when the pad drops below the rump or trails
+// behind it. The forward reach underneath the belly is unaffected.
+function rearBend(span,track){
+  const trailing=clamp(dot(span,track[2]),0,.16);
+  return .030*smooth(.122,.181,dot(span,track[1])+.30*trailing);
+}
+function torso(d,feet){
+  // Lift from the footprint along the pitch, not the full dune normal.
+  // Lower the chest into the brace without dropping the uphill side.
+  const support=abs(d.bankSide)*d.stance;
+  const baseRoll=d.terrainRoll*(1-d.stance);
+  const normal=rotate(identity,d.terrainPitch,d.yaw,baseRoll)[1];
+  const moving=smooth(.1,1.8,d.speed);
+  const power=moving*d.gallop*(1-.92*d.surf)*(1-.64*d.slide);
+  const wave=d.phase*TAU;
+  const settle=support*(.012+.033*abs(sin(d.terrainRoll)));
+  // Offset the mass above the foot track, including the height gained
+  // along the grade. The shared core moves first, then the girdles follow.
+  const sideShift=mix(d.hipShift,d.chestShift,.43);
+  const transverse=sideShift+.146*sin(baseRoll);
+  const ahead=cos(d.terrainPitch)*d.foreShift;
+  const rise=sin(d.terrainPitch)*d.foreShift+.25*sideShift*sin(d.terrainRoll);
+  const c=cos(d.yaw),s=sin(d.yaw);
+  // A low landing has already used some of the available compression.
+  // Reserve clearance for the belly when it coincides with a washout.
+  const height=.166+d.bounce-.010*moving-settle;
+  const give=d.crouch*smooth(.091,.143,height);
+  const origin=add([d.x+c*transverse+s*ahead,d.y+rise,d.z-s*transverse+c*ahead],
+    mul(normal,height-give));
+  const bank=baseRoll+clamp(d.roll-baseRoll,-.39,.39);
+  const core=frame(origin,rotate(identity,d.pitch,d.yaw+.38*d.flick,bank));
+  const load=feet.map(f=>f.load);
+  const drive=.5*(load[2]+load[3]),land=.5*(load[0]+load[1]);
+  // Transfer some of the weight shift along the entire back. Opposing
+  // roll on each stride reads as a twist even with modest hip travel.
+  const lateral=sin(wave+.92);
+  const sway=(-.0068*d.haunch-.0058*power*lateral+.004*d.airflow)*(1-.53*support);
+  const rock=(.034*(load[2]-load[3])+.066*d.haunch+.043*power*sin(wave+1.33))*(1-.55*support);
+  // The lumbar pivot rises during collection. Both ends swing inward
+  // beneath it and open out low over the sand on the extended flight.
+  const flex=power*(.5+.5*cos(wave+.51));
+  const arch=.061+(.536+.132*d.climb)*flex-.168*power-.084*d.push;
+  const shoulder=.044-.384*flex+.074*power+.070*d.ribs-.056*d.dip;
+  // Let the load carry the whole trunk over the planted hind paw.
+  // Both girdles ride the same offset, without adding opposing roll.
+  const transfer=.53*sway*moving*(1-.67*support);
+  const lumbar=core.sub([transfer-.24*sway,.008+.039*flex-.006*d.slide+.025*d.loin,-.056],
+    .05*(drive-land),-.85*sway,.62*rock);
+  const pivot=lumbar.at([0,.075,0]);
+  const sacrum=frame(pivot,rotate(core.B,arch,-1.36*sway,rock+.085*d.shakeHip));
+  let pelvis=sacrum.sub([sway+d.hipShift-sideShift,-.066-.009*drive+.019*d.push-.021*d.climb*drive,-.146+.004*drive+.011*d.climb*drive],.244*flex-.066*power);
+  // Shift the entire pelvis toward the supporting leg at the break of a
+  // steep dune. Both hip sockets stay fixed relative to the sacrum.
+  for(let pass=0;pass<2;pass++)for(const f of feet){
+    if(f.front||(!f.down&&!f.approach))continue;
+    const offset=sub([f.x,f.y+.009,f.z],pelvis.at([f.side*.053,.004,0]));
+    const span=hypot(...offset);
+    const reach=hindReach-.0005;
+    if(span>reach)pelvis=frame(add(pelvis.at(zero),mul(offset,(1-reach/span)*(f.down?1:f.approach))),pelvis.B);
+  }
+  // Let the hips settle into an extended rear stance. Use the uphill
+  // frame so running up a dune does not count as extra leg length.
+  const track=rotate(identity,d.terrainPitch,d.yaw,0);
+  let flexion=0;
+  for(const f of feet){
+    if(f.front)continue;
+    const socket=pelvis.at([f.side*.053,.004,0]);
+    const span=sub(socket,[f.x,f.y+.009,f.z]);
+    const contact=f.down?1:1-smooth(0,.073,f.raise);
+    flexion=max(flexion,rearBend(span,track)*contact);
+  }
+  const yieldHip=mul(track[1],-flexion);
+  pelvis=frame(add(pelvis.at(zero),yieldHip),pelvis.B);
+  const loin=frame(add(lumbar.at(zero),mul(yieldHip,.38)),lumbar.B);
+  // The low shoulder reaches first. Rotate the rib cage about the spine
+  // into the contact, then unload it as the pad pushes away.
+  const fore=feet[d.bankSide>0?0:1];
+  const takingWeight=fore.down?1-smooth(.01,.083,fore.age):fore.approach;
+  const yieldRoll=.15*d.stance*d.bankSide*takingWeight*moving*smooth(.19,.57,abs(d.terrainRoll));
+  const ribRoll=.36*rock+.041*(load[0]-load[1])+yieldRoll+.19*d.shakeChest;
+  const chest=frame(pivot,rotate(core.B,shoulder,-.48*sway,ribRoll));
+  const rib=chest.sub([.68*sway+d.chestShift-sideShift,-.091-.007*land+.014*d.ribs-.019*d.dip+.82*d.breath.lift,.183+.009*d.climb],.078*flex-.043*power);
+  const cervical=rib.sub([0,0,-.131]);
+  const spine=[pelvis.at([0,.066,.008]),loin.at([0,.075,0]),rib.at([0,.083,0]),cervical.at([0,.117,.188])];
+  return {core,pelvis,lumbar:loin,track,flexion,rib,cervical,spine,drive,land,neck:neckRig(d,cervical)};
+}
+function skeleton(d,feet){
+  const rig=torso(d,feet);
+  const {core,pelvis,rib,neck}=rig;
+  neck.ears=pinnaFrames(d,neck.head);
+  // The hind paws still strike in sequence. Let the first heel wait
+  // through the extended flight, then let the pair recover separately.
+  const bank=smooth(.20,.54,abs(d.terrainRoll))*d.stance;
+  const gallop=d.go?d.gallop*smooth(1.48,2.98,d.speed):0;
+  const drive=gallop*(1-.88*d.slide)*(1-.93*d.surf)*(1-.92*bank);
+  const extension=drive*smooth(.19,.34,d.phase)*(1-smooth(.49,.65,d.phase));
+  rig.limbs=feet.map(f=>{
+    const front=f.front,s=f.side,parent=front?rib:pelvis;
+    let paw=[f.x,f.y+.009,f.z];
+    let swing=dot(sub(paw,parent.at(zero)),parent.B[2])-(front?.046:0);
+    // Dorsal edge glides on the rib cage while the scapula pivots over it.
+    const reach=clamp(swing/.172,-1,1);
+    const brace=max(0,-s*d.bankSide)*d.stance*smooth(.19,.57,abs(d.terrainRoll));
+    const angle=(.56+(.67+.17*d.climb)*reach-.13*f.load)*(1-.38*brace);
+    const blade=parent.at([s*.056,.086-.009*f.load-.014*reach,.003-.004*reach]);
+    const root=front?add(blade,vec(parent.B,[0,-.093*cos(angle),.093*sin(angle)]))
+                    :parent.at([s*.053,.004,0]);
+    if(!front&&!f.down){
+      // Keep the same bend after toe-off. First resolve the free paw
+      // against the uncompressed hip, then split the motion between them.
+      const axis=rig.track[1],hip=add(root,mul(axis,rig.flexion));
+      const offset=sub(hip,paw);
+      const span=mul(offset,min(1,hindReach/max(.001,hypot(...offset))));
+      const lift=max(0,rearBend(span,rig.track)-rig.flexion);
+      paw=add(sub(hip,span),mul(axis,lift));
+      const free=smooth(.001,.034,f.raise);
+      const paired=extension*free;
+      if(paired>0){
+        // The two heels pass behind the rump with a small residual lead.
+        const side=s*(1-2*d.lead);
+        const aim=vec(rig.track,[s*.018,-.072-.009*side,-.179-.006*side]);
+        paw=lerp(paw,add(root,aim),.90*paired);
+        swing=dot(sub(paw,parent.at(zero)),parent.B[2]);
+      }
+      // Recover the uphill hock first once both pads have passed the rump.
+      const high=max(0,s*d.bankSide)*d.stance;
+      const gather=smooth(.48,.65,d.phase)*(1-smooth(.86,.98,d.phase));
+      paw=lerp(paw,root,.226*high*free*gather*drive);
+    }
+    const tuck=max(0,s*d.bankSide)*d.stance;
+    if(tuck&&!f.down&&f.raise>0){
+      // Compress the high-side arc into the available clearance, while
+      // retaining the planted height and the timing of the next strike.
+      const room=max(.004,root[1]-.036-(paw[1]-f.raise));
+      paw[1]-=tuck*(f.raise-room*(1-exp(-f.raise/room)));
+    }
+    return limbIK(core,root,blade,paw,f,swing,tuck);
+  });
+  return rig;
+}
+function muscles(rig){
+  const {pelvis,lumbar,rib,cervical,spine,drive,land}=rig;
+  // Rings follow the spine: gluteal shelf, tucked waist, deep rib cage and neck.
+  const a=add(spine[0],mul(pelvis.B[1],-.066));
+  const b=add(spine[1],mul(lumbar.B[1],-.075));
+  const c=add(spine[2],mul(rib.B[1],-.087));
+  const neck=add(spine[3],mul(cervical.B[1],-.118));
+  // Extend the pelvic skin all the way to the short tail tip. Only
+  // the outer rings pivot freely. The root shares the rump normals,
+  // pigmentation, follicle coordinates and triangle strip.
+  const tip=pelvis.sub([-.003*sim.haunch,.047,-.091],
+    .43-.19*sim.push-.09*sim.heave,.12*sim.haunch+.061*sin(12*clock));
+  // The rib cage widens and lifts on the inhale. The softer abdomen
+  // follows it a fraction later. Neither displacement moves a planted paw.
+  const {lift,flank}=sim.breath;
+  const trunk=[
+    [tip.at([0,0,-.038]),.0003,.0003,tip],
+    [tip.at([0,0,-.032]),.013,.012,tip],
+    [tip.at([0,0,-.017]),.020,.018,tip],
+    [pelvis.at([0,.046,-.093]),.031,.027,pelvis],
+    [pelvis.at([0,.026,-.074]),.073,.059,pelvis],
+    [pelvis.at([0,.014,-.042]),.095,.083,pelvis],
+    [a,.099+.006*drive,.098,pelvis],
+    [add(lerp(a,b,.5),mul(lumbar.B[1],.006)),.089+.36*flank,.094+.26*flank,lumbar],
+    [b,.083+flank,.094+.67*flank,lumbar],
+    [add(lerp(b,c,.47),mul(lumbar.B[1],.005)),.092+.57*lift+.66*flank,.106+.92*flank,lumbar],
+    [c,.097+.004*land+1.32*lift,.117+.69*lift,rib],
+    [neck,.095+.89*lift,.12+.48*lift,rib],
+    [cervical.at([0,.014,.247]),.067+.4*lift,.085+.27*lift,rib],
+    [cervical.at([0,.014,.272]),.003,.004,rib]];
+  loft(trunk,true,64,6,false,0,null,false,3);
+  for(const leg of rig.limbs){
+    const {front,root,hinge,joint,paw,load,blade,flex,s}=leg;
+    const base=front?rib:pelvis;
+    const strength=.004*load+.003*flex;
+    const at=(a,b,t,x,z)=>add(lerp(a,b,t),vec(base.B,[s*x,0,z]));
+    const hem=s<0?sim.hemL:sim.hemR;
+    // The outline of the breeches is anchored high on the pelvis. Lower
+    // rings couple progressively to the flexing hind leg, then the hock.
+    // Keep the muscle belly high. Follow the knee under load, drawing
+    // the lower outline up and forward on recovery to uncover the hock.
+    const contract=flex*(1.-.56*load);
+    const breech=(x,y,z,follow)=>add(base.at([s*x,y+.011*hem+.023*contract*follow,z-.006*hem+.022*contract*follow]),
+      mul(sub(hinge,base.at([s*.054,-.049,.042])),follow));
+    // Thigh extensors and hamstrings swell under load. The long tendon
+    // behind the calf narrows before the hock and broadens on the paw.
+    const sections=front?[
+      [blade,.008,.012],[at(blade,root,.56,0,.003),.036,.057],
+      [root,.042,.058],[at(root,hinge,.50,.004,.004),.041+strength,.049],
+      [hinge,.033,.04],[at(hinge,joint,.48,0,0),.024,.031],
+      [joint,.021,.022],[paw,.019,.021],[at(paw,joint,-.18,0,0),.008,.009]
+    ]:[
+      [breech(.044,.081,-.019,.02),.014,.017],
+      [breech(.049,.057,-.028,.06),.047,.054],
+      [breech(.050,.028,-.032,.13),.060+strength,.067],
+      [breech(.051,.001,-.030,.21),.060+strength,.069],
+      [breech(.053,-.027,-.024,.28),.053+strength,.060],
+      [lerp(breech(.054,-.047,-.014,.39),joint,.12),.037+strength,.042],
+      [at(hinge,joint,.64,0,-.003),.025,.030],
+      [joint,.021,.025],[at(joint,paw,.56,0,0),.019,.02],[paw,.021,.021],
+      [at(paw,joint,-.19,0,0),.006,.006]];
+    loft(sections.map(([p,x,y])=>[p,x,y,base]),false,30,3,front,s);
+  }
+}
+// The trunk, four limbs, ruff, skull and pinnae share a streaming mesh.
+const anatomy=new Float32Array(14592*4);
+const skinStride=22,skinData=new Float32Array(14592*skinStride),skinIndex=[];
+const featherRanges=[];
+let skinCount=0,skinBuilt=false;
+function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,ruff=false,tailRings=0,face=false){
+  const start=skinCount,rows=(rings.length-1)*subdiv;
+  // Keep the same GPU spring per tuft. Add only fine guard hairs on
+  // the bobtail, haunches and rear leg feathers in the chase view.
+  if(!skinBuilt&&!paint&&(tailRings||(!front&&!trunk))){
+    const count=columns*(1+floor(subdiv*(tailRings?6.5:5.4)));
+    featherRanges.push({start,count});
+  }
+  for(let j=0;j<=rows;j++){
+    const h=j/subdiv,i=min(floor(h),rings.length-2),t=h-i;
+    const [p,w,r,A]=rings[i],[q,v,l,B]=rings[i+1];
+    const before=rings[max(0,i-1)],after=rings[min(i+2,rings.length-1)];
+    const curve=(a,b,c,d)=>b+.5*t*(c-a+t*(2*a-5*b+4*c-d+t*(3*(b-c)+d-a)));
+    const center=p.map((n,k)=>curve(before[0][k],n,q[k],after[0][k]));
+    const rx=curve(before[1],w,v,after[1]),ry=curve(before[2],r,l,after[2]);
+    const X=lerp(A.B[0],B.B[0],t),Z=lerp(A.B[2],B.B[2],t);
+    const upAxis=lerp(A.B[1],B.B[1],t);
+    let Y=trunk?upAxis:Z;
+    // Cut the calf and forearm across the bone, including the tucked phase.
+    if(!trunk&&!paint&&i>=(front?4:5)){
+      const tangent=sub(after[0],p);
+      const forward=unit(cross(tangent,X));
+      Y=unit(lerp(Z,forward,.76*smooth(front?4:5,front?5:6,h)));
+    }
+    const ratio=(h-tailRings)/(rings.length-1-tailRings);
+    const tip=tailRings?1-smooth(-.045,.113,ratio):0;
+    const hip=trunk&&!paint?(1-tip)*(1-smooth(.2,.45,ratio)):0;
+    const breeches=!trunk&&!front&&!paint;
+    const skirt=breeches?smooth(.06,.25,ratio)*(1-smooth(.39,.58,ratio)):0;
+    for(let k=0;k<columns;k++){
+      const u=k/columns,theta=u*TAU,x=cos(theta),y=sin(theta);
+      const split=hip*(1-abs(x))**6;
+      const inner=skirt*smooth(.34,.89,-x*side);
+      const tuck=hip*smooth(-.37,-.94,y);
+      // Tuck the flank up behind the rib cage to clear the passing stifle.
+      const flank=trunk&&!paint?.018*smooth(.16,.39,ratio)*(1-smooth(.57,.81,ratio)):0;
+      const y0=ry*y-.007*split+.015*inner+.024*tuck+flank*smooth(-.12,-.92,y);
+      const backFace=hip*(1-smooth(.07,.195,ratio));
+      const cleft=.014*split*(1-smooth(.06,.24,ratio))*(1-smooth(.06,.62,y));
+      const idx=skinCount++,o=idx*skinStride;
+      for(let m=0;m<3;m++){
+        skinData[o+m]=center[m]+rx*x*X[m]+y0*Y[m]+cleft*Z[m];
+        skinData[o+3+m]=x*X[m]+y*Y[m];
+        skinData[o+6+m]=Z[m];
+      }
+      const bib=trunk?smooth(.65,.78,ratio+.021*sin(9*theta))*smooth(.32,-.57,y):0;
+      // Paired cream fans rise towards the tail base and wrap around
+      // the thigh, with a warmer fringe at the edge of the saddle.
+      const scallop=.013*sin(theta*7+side)+.009*cos(17*theta+ratio*4);
+      const fans=hip*(1-smooth(.075,.2,ratio))*(.37+.63*smooth(.05,.75,abs(x)));
+      const pants=trunk?smooth(.15+.77*fans,-.52+.89*fans,y):
+        front?1:smooth(-.092,.081,ratio-.27-.207*y-.035*x*side+scallop);
+      // Warm tan over the outside of the thigh; the cream feathers
+      // roll inward, and white returns in a short sock above the paw.
+      const ginger=breeches?smooth(.14,.29,ratio)*(1-smooth(.62,.85,ratio))*
+        max(smooth(-.62,.44,x*side+.63*y+scallop*3),
+          1.06*smooth(.46,.64,ratio)*(1-smooth(.68,.81,ratio))):0;
+      const light=max(bib,pants)*(1-tip)*(1-.69*ginger);
+      const sable=trunk?smooth(.25,.87,y)*(.48+.29*cos(theta*5+ratio*13)+.14*sin(theta*11)):0;
+      const back=(.046+.139*sable)*(1-light);
+      const feather=skirt*smooth(.28,-.77,y);
+      const mantle=trunk?smooth(.54,.74,ratio)*(1-smooth(.8,.97,ratio)):0;
+      const length=trunk?.011+.005*hip+.012*mantle+
+        tip*(.005*smooth(-.24,.02,ratio)-.003*smooth(-.17,-.30,ratio)):
+        front?.005:.004+.009*skirt+.005*feather;
+      // The GPU resolves the brush direction in this moving frame.
+      for(let m=0;m<3;m++)skinData[o+15+m]=X[m];
+      skinData[o+18]=face?5:trunk?1:ruff?2:breeches?3:paint?4:0;
+      if(!skinBuilt)anatomy.set([x,y,ratio,side],idx*4);
+      // Immutable follicle map. Warp two overlapping whorls on a closed
+      // ring so locks part and rejoin, with no seam around the spine.
+      if(!skinBuilt){
+        const hash=(u,v)=>{
+          const h=sin(17.31*((u+columns)%columns)+72.313*v+start)*12137.574;
+          return h-floor(h)-.5;
+        };
+        const ang=theta*round(columns*.27)+1.13*sin(theta*4+j*.21)+.67*sin(j*.39+theta*7);
+        const wave=theta*round(columns*.15)+1.27*cos(theta*3+j*.32)+.24*j;
+        // Short guard hairs do not form the deep partings of the ruff.
+        const mass=paint&&!ruff?.24:front?.29:breeches?.31+.69*skirt:1;
+        const irregular=hash(k,j)+.43*(hash(k,j-1)+hash(k,j+1));
+        const ridge=.25*cos(ang)+.28*cos(wave)+.25*cos(ang-wave)+.38*irregular;
+        skinData[o+19]=.56+mass*(smooth(-.97,.91,ridge)-.5);
+        skinData[o+20]=mass*(trunk?-1:1)*(.44*sin(ang)+.34*sin(wave)+.35*hash(k-1,j));
+        skinData[o+21]=.34*sin(theta*3+.29*j)+.36*cos(ang+theta*2+.21*j)+.5*irregular;
+      }
+      // The bobtail overhang shields the two inner fans from the sky.
+      const hollow=tailRings?smooth(-.095,.033,ratio)*(1-smooth(.062,.151,ratio))*
+        smooth(.81,.18,abs(x))*smooth(.57,-.55,y):0;
+      const occlusion=(1-.28*tuck-.46*inner-.08*skirt*max(0,y)-.15*split*backFace)*(1-.34*hollow);
+      skinData[o+9]=mix(.794-back,1.023,light)*occlusion;
+      skinData[o+10]=mix(.437-back*.75,.946,light)*occlusion;
+      skinData[o+11]=mix(.161-back*.48,.77,light)*occlusion;
+      skinData[o+12]=length;
+      if(paint)paint(o,h,rx*x,ry*y,x,y);
+      skinData[o+13]=u*columns;skinData[o+14]=j;
+      if(!skinBuilt&&j){
+        const next=k===columns-1?idx-columns+1:idx+1;
+        skinIndex.push(idx-columns,next-columns,idx,idx,next-columns,next);
+      }
+    }
+  }
+  // Differentiate the deformed surface so that light follows the muscle ridge.
+  for(let j=0;j<=rows;j++)for(let k=0;k<columns;k++){
+    const idx=start+j*columns+k,o=idx*skinStride;
+    const a=(idx+(k===0?columns-1:-1))*skinStride,b=(idx+(k===columns-1?1-columns:1))*skinStride;
+    const c=j?o-columns*skinStride:o,d=j<rows?o+columns*skinStride:o;
+    const ax=skinData[b]-skinData[a],ay=skinData[b+1]-skinData[a+1],az=skinData[b+2]-skinData[a+2];
+    const bx=skinData[d]-skinData[c],by=skinData[d+1]-skinData[c+1],bz=skinData[d+2]-skinData[c+2];
+    const nx=ay*bz-az*by,ny=az*bx-ax*bz,nz=ax*by-ay*bx;
+    const len=hypot(nx,ny,nz);
+    if(len>.0000001){
+      const s=(nx*skinData[o+3]+ny*skinData[o+4]+nz*skinData[o+5]<0?-1:1)/len;
+      skinData[o+3]=nx*s;skinData[o+4]=ny*s;skinData[o+5]=nz*s;
+    }
+  }
+}
+// Local sections carry the base coat and its grain, including the bridge
+// of the nose and the short hairs lining each independently cupped ear.
+function coat(o,r,g,b,length){
+  skinData[o+9]=r;skinData[o+10]=g;skinData[o+11]=b;skinData[o+12]=length;
+}
+function neckCoat(rig){
+  const {base,mid,atlas,head}=rig.neck,body=rig.cervical;
+  const left=sim.pullL,right=sim.pullR;
+  const rings=[
+    [body.at([0,-.06,.178]),.062,.069,body],
+    [body.at([0,-.019,.177]),.084+.86*sim.breath.lift,.084+.61*sim.breath.lift,body],
+    [base.at([0,.003,.019]),.092+.87*sim.breath.lift,.106+.52*sim.breath.lift,base],
+    [mid.at([0,-.014,0]),.091,.091,mid],
+    [mid.at([0,.014,0]),.082,.079,mid],
+    [atlas.at([0,0,-.006]),.071,.076,atlas],
+    [head.at([0,.011,-.014]),.062,.068,head],
+    [head.at([0,.038,-.01]),.043,.035,head]];
+  loft(rings,false,40,3,false,0,(o,h,x,z,u,v)=>{
+    // The shortening side thickens along the line from scapula to ear.
+    const tension=u<0?right:left;
+    const band=sin(PI*h/7)**2*smooth(.14,.84,abs(u));
+    const swell=band*(.004+.018*tension)*(.73-.27*cos(8*v+h));
+    for(let a=0;a<3;a++)skinData[o+a]+=Math.sign(u)*swell*mid.B[0][a];
+    const edge=h+.28*sin(37*x+1.8*v)+.14*cos(125*x)+2.7*v;
+    // Continue the saddle over the nape. Cream starts on the chest and
+    // curls around the cheek, leaving a warm, unbroken rear silhouette.
+    const bib=smooth(.34,.79,v+.12*abs(u)+.045*sin(edge*3))*(1-smooth(4.8,6.6,h));
+    const shade=1-.105*band*tension-.104*smooth(3.4,4.4,h)*max(0,v);
+    const folds=1-.1*band*cos(6.6*h+3.7*u+.94*sin(4.1*u));
+    coat(o,mix(.755,.975,bib)*shade*folds,mix(.414,.95,bib)*shade*folds,mix(.184,.886,bib)*shade*folds,.012+.010*band+.004*abs(u));
+  },true);
+}
+function skullCoat(head){
+  // The stop is where the forehead flattens into the narrowing muzzle.
+  // Each row is distance forward, lower edge, crown and half-width.
+  const smile=sim.breath.gape;
+  const skull=[
+    [-.088,-.011,.004,.006],[-.074,-.04,.041,.046],
+    [-.046,-.064,.068,.073],[-.014,-.071,.069,.083],
+    [.012,-.065,.064,.079],[.034,-.054,.054,.065],
+    [.051,-.042,.028,.046],[.068,-.041,.015,.034],
+    [.087,-.043,.009,.032],[.102,-.042,.004,.027],
+    [.114,-.035,-.003,.017],[.119,-.019,-.012,.004]];
+  loft(skull.map(([z,lo,hi,r])=>[head.at([0,(lo+hi)/2,z]),r,(hi-lo)/2,head]),true,52,4,false,0,
+    (o,h,x,y,u,v)=>{
+      if(h<5&&v>0){
+        const k=u<0?'R':'L';
+        const tension=sim['pin'+k]*(1-smooth(1.3,3.4,h))+sim['draw'+k]*smooth(2.4,3.6,h);
+        const temple=smooth(.3,.65,abs(u))*smooth(.18,.44,v)*(1-smooth(3.6,5,h));
+        for(let m=0;m<3;m++){
+          skinData[o+m]+=temple*(.008*u*tension*head.B[0][m]+.007*sim['prick'+k]*head.B[1][m]);
+        }
+      }
+      const X=abs(x),j=min(floor(h),skull.length-2);
+      const Y=y+.5*mix(skull[j][1]+skull[j][2],skull[j+1][1]+skull[j+1][2],h-j);
+      const socket=exp(-(((X-.037)/.017)**2+((Y-.018)/.013)**2+((h-5.7)/1.24)**2));
+      const brow=exp(-(((X-.038)/.021)**2+((Y-.037)/.015)**2+((h-5)/1.33)**2));
+      const cheek=exp(-(((Y+.017)/.024)**2+((h-4.5)/1.45)**2))*smooth(.03,.06,X);
+      const muzzle=exp(-(((h-8.3)/1.33)**2+((Y+.023)/.015)**2));
+      for(let m=0;m<3;m++){
+        skinData[o+m]+=(.006*brow-.0016*socket+.004*cheek)*head.B[2][m]+
+          (.003+.003*smile)*cheek*head.B[1][m]+
+          (.008*cheek+.004*muzzle)*u*head.B[0][m];
+      }
+      // The narrow white point stops between the eyes. It widens
+      // across the nose and merges with the pale chin under the cheeks.
+      const w=.0012*sin(415*x+2*h)+.001*cos(5*h);
+      const blaze=smooth(-.004,.004,-.001+.030*smooth(6.14,8.61,h)-X+w)*
+        smooth(6.08,6.56,h);
+      const cheekLine=Y+.014+.007*smooth(.04,.072,X)+.002*sin(5*h+u);
+      const cream=max(blaze,smooth(.008,-.018,cheekLine),
+        smooth(7.42,8.69,h+.62*abs(u)));
+      const eyeliner=exp(-(((X-.037)/.018)**2+((Y-.016)/.012)**2+((h-5.73)/1.12)**2));
+      const shade=1-.65*eyeliner-.13*socket-.095*smooth(8,11,h);
+      const nape=1-smooth(1.9,4.35,h);
+      const fur=max(.00035,.0027+.011*nape+.004*cheek-.004*socket);
+      coat(o,(mix(.79-.036*nape,.99,cream)+.108*brow)*shade,(mix(.534-.116*nape,.947,cream)+.156*brow)*shade,
+        (mix(.292-.103*nape,.847,cream)+.197*brow)*shade,fur);
+    },false,0,true);
+}
+function pinna(ear){
+  const {root,fold,end,pin,tip,s}=ear;
+  const rings=[
+    [root.at([0,-.02,0]),.029,.014,root],
+    [root.at([0,.008,0]),.037+.005*pin,.014,root],
+    [fold.at([0,-.018,0]),.035,.012,fold],
+    [fold.at([0,.008,-.002]),.03,.009,fold],
+    [end.at([0,-.019,-.002]),.022,.007,end],
+    [end.at([0,-.005,-.001]),.014,.005,end],
+    [end.at([0,.002,0]),.003,.002,end]];
+  loft(rings,false,32,3,false,0,(o,h,x,z,u,v)=>{
+    const bowl=smooth(.4,2,h)*(1-smooth(4,6,h));
+    const hollow=bowl*(1-u*u);
+    const y=clamp(h/6);
+    for(let a=0;a<3;a++){
+      const curl=.013*hollow+.003*tip*y*y-.004*bowl*s*u;
+      skinData[o+a]-=fold.B[2][a]*curl;
+    }
+    const inside=smooth(.2,.62,v)*smooth(.8,1.7,h)*(1-smooth(4.9,5.8,h));
+    const depth=.78+.28*y-.21*hollow;
+    const tuft=smooth(.18,.9,v)*smooth(.32,.57,abs(u))*(1-smooth(2.1,3.3,h));
+    const rim=.15*smooth(.68,.94,abs(u));
+    coat(o,mix(.765+rim,.972*depth,inside)+tuft*.15,mix(.438+rim,.70*depth,inside)+tuft*.33,
+      mix(.214+rim,.599*depth,inside)+tuft*.34,.002+.006*tuft+.003*(1-y)**3);
+  });
+}
+
+function corgi(){
+  const d=sim,t=clock,w=d.phase*TAU;
+  const rig=skeleton(d,feet);
+  skinCount=0;muscles(rig);
+  for(const {paw,toeAngle,flex} of rig.limbs){
+    const foot=frame(paw,rotate(identity,d.pitch*.58+toeAngle,d.yaw));
+    // Rounded metacarpals flatten into four toes at ground contact.
+    const pawRings=[[-.021,.002,.006,.005],[-.012,-.002,.02,.022],
+      [.004,-.004,.023,.023],[.019,-.009,.025,.019],
+      [.034,-.013,.022,.014],[.044,-.015,.015,.01],[.048,-.014,.004,.004]];
+    loft(pawRings.map(([z,y,x,r])=>[foot.at([0,y,z]),x,r,foot]),true,24,2,false,0,
+      (o,h,x,y,u,v)=>{
+        const toes=smooth(2.6,4.4,h);
+        const gap=pow(.5+.5*cos(497*x),5)*toes;
+        for(let a=0;a<3;a++)skinData[o+a]-=gap*(.003*foot.B[1][a]+.004*foot.B[2][a]);
+        const shade=.99-.23*gap+.046*v-.042*toes;
+        coat(o,shade,shade*.941,shade*.849,.003);
+      });
+    if(flex>.05){
+      const pad=[.228,.165,.147];
+      for(const s of [-1,1])foot.part([s*.006,-.029,.007],[.009,.004,.011],pad);
+      for(const s of [-1.5,-.5,.5,1.5])
+        foot.part([s*.010,-.027,.036-.005*abs(s)],[.0046,.0032,.007],pad);
+    }
+  }
+  const {head,ears}=rig.neck;
+  neckCoat(rig);skullCoat(head);
+  for(const ear of ears)pinna(ear);
+
+  const blink=1-.96*pow(max(0,cos(1.79*t+1.1+.28*sin(3*t))),133);
+  const breath=d.breath;
+  const pant=.0015+.039*breath.gape;
+  for(const s of [-1,1]){
+    const eye=head.sub([s*.036,.0145-.0028*(1-blink),.0441],.16,.47*s,s*.141);
+    eye.part([0,0,0],[.0152,.0106*blink,.0058],[.074,.043,.035]);
+    eye.part([-.0008*s,.0004,.0022],[.0124,.0099*blink,.0046],[.202,.119,.066],5);
+    // Inner corner and a short upper lid sheltered by the brow.
+    const corner=eye.at([-s*.015,-.005,.0057]),outer=eye.at([s*.014,.001,.0038]);
+    const lid=eye.at([s*.001,.0091*blink,.005]);
+    const lower=eye.at([s*.002,-.0087*blink,.0059]);
+    const tear=eye.at([-s*.010,-.003*blink,.0054]);
+    link(corner,tear,.0021,[.125,.074,.057]);
+    link(outer,lid,.00148,[.123,.063,.046]);
+    link(lid,corner,.00125,[.114,.058,.042]);
+    link(tear,lower,.00116,[.094,.058,.055]);
+    link(lower,outer,.00116,[.095,.061,.064]);
+  }
+  const nose=head.sub([0,-.015,.115],.14);
+  nose.part(zero,[.0208,.0159,.013],[.104,.089,.086],10);
+  link(nose.at([0,-.012,.004]),head.at([0,-.039,.107]),.0011,[.201,.136,.121]);
+
+  // Upper lip curves up into the cheek. The mouth cavity follows the
+  // midpoint of the jaw arc. The tongue bends continuously over the chin.
+  const open=smooth(.003,.021,pant);
+  const jaw=head.sub([0,-.036,.034],-pant*8.8);
+  const gape=head.sub([0,-.036,.034],-pant*4.4);
+  jaw.part([0,-.009,.035],[.027,.010,.036],[.816,.748,.622]);
+  jaw.part([0,-.001-.003*open,.037],[.026,.002+.002*open,.037],[.146,.079,.067]);
+  gape.part([0,-.004,.036],[.024+.004*open,.001+.376*pant,.036],[.139,.073,.063]);
+  for(const s of [-1,1]){
+    const nodes=[[.042,-.036+.006*breath.gape,.042+.004*open],[.038,-.036+.002*breath.gape,.047+.005*open],
+      [.033,-.037,.058],[.027,-.038,.075],[.026,-.038,.09],[.017,-.039,.103],[0,-.041,.108]];
+    let a;
+    for(let j=0;j<nodes.length;j++){
+      const [x,y,z]=nodes[j],b=head.at([s*x,y,z]);
+      if(a)link(a,b,(j<3?.001:.00143)+.00023*open,[.208,.11,.091]);
+      a=b;
+    }
+    // Sparse vibrissae outside the lip line.
+    for(let j=0;j<3;j++){
+      const root=head.at([s*(.033-.001*j),-.018-.0036*j,.085+.003*j]);
+      const tip=head.at([s*(.07-.005*j),-.015-.009*j,.074+.013*j]);
+      link(root,tip,.000134,[.674,.51,.36]);
+    }
+    if(open>.25){
+      // A little enamel peeks out just inside the lower lip.
+      for(let k=0;k<2;k++)jaw.part([s*(.0226-.001*k),.0003,.045+.006*k],
+        [.0018,.0043*open,.0031],[.643,.521,.412]);
+    }
+  }
+  if(breath.tongue>.001){
+    const show=breath.tongue;
+    jaw.part([.0011*sin(w)+.0019*d.turn,.0058+.002*show+.0012*breath.flow,.046+.011*show],
+      [.019*(.76+.24*show),.0068*sqrt(show),.023+.011*show],
+      [.771,.351,.400],11,-.027+.043*breath.flow,.035*d.turn);
+  }
+}
+let device,context,format,depthView,sharedGroup,sunGroup,previousTime=0,previousCell=[0,0];
+let camera,axes,lens,focus,scenery=[],quality=2,bytes=0,sideIndex=0,frameID=0;
+const visibleScenery=[],pipes={},kernels={},groups={},resources={},downloads=[];
+const bufUsage=globalThis.GPUBufferUsage;
+function buffer(name,size,flags,data){
+  const b=device.createBuffer({label:name,size,usage:flags|bufUsage.COPY_DST});
+  if(data)device.queue.writeBuffer(b,0,data);
+  bytes+=size;
+  return b;
+}
+function meshData(data,indices){
+  const v=new Float32Array(data),i=new Uint32Array(indices);
+  return {v:buffer('vertices',v.byteLength,bufUsage.VERTEX,v),
+    i:buffer('indices',i.byteLength,bufUsage.INDEX,i),count:i.length};
+}
+function surface(cols,rows,shape){
+  const v=[],ix=[];
+  for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){
+    v.push(...shape(i,j));
+    if(i&&j){
+      const k=j*(cols+1)+i;
+      ix.push(k-cols-2,k-1,k,k-cols-2,k,k-cols-1);
+    }
+  }
+  return meshData(v,ix);
+}
+function ball(n){
+  return surface(n*2,n,(i,j)=>{
+    const u=PI*i/n,v=PI*(j/n-.5);
+    return [cos(u)*cos(v),sin(v),sin(u)*cos(v)];
+  });
+}
+// A seamless, mip-filtered field shared by beach, foam, spray and sky.
+// R: billows, G: eroded cell edges, BA: uncorrelated grains.
+function grainField(){
+  const size=512,texels=new Uint8Array(size*size*4);
+  const sample=(x,y)=>{let v=Math.imul(x+29,1597334677)^Math.imul(y-317,3812015801);
+    v=Math.imul(v^(v>>>16),2246822507);return ((v^(v>>>13))>>>0)/4294967296};
+  function octave(x,y,n){
+    const a=x*n,b=y*n,i=floor(a),j=floor(b),u=ease(a-i),v=ease(b-j),k=(i+1)%n,l=(j+1)%n;
+    return mix(mix(sample(i,j),sample(k,j),u),mix(sample(i,l),sample(k,l),u),v);
+  }
+  for(let j=0;j<size;j++)for(let i=0;i<size;i++){
+    const x=i/size,y=j/size;
+    let sum=0,amp=.53;
+    for(let n=8;n<=256;n*=2){sum+=amp*octave(x,y,n);amp*=.49}
+    const a=24*x,b=24*y;
+    let nearest=3,second=3;
+    for(let u=floor(a)-1;u<=floor(a)+1;u++)for(let v=floor(b)-1;v<=floor(b)+1;v++){
+      const cx=(u+24)%24,cy=(v+24)%24;
+      const dx=u+.13+.74*sample(cx,cy)-a,dy=v+.13+.74*sample(cy,cx+33)-b;
+      const dist=dx*dx+dy*dy;
+      if(dist<nearest){second=nearest;nearest=dist}
+      else second=min(second,dist);
+    }
+    const idx=4*(j*size+i);
+    texels[idx]=255*clamp(sum);texels[idx+1]=255*clamp(sqrt(second)-sqrt(nearest));
+    texels[idx+2]=255*sample(i+16,j+1291);texels[idx+3]=255*sample(j+130,i);
+  }
+
+  const texture=device.createTexture({label:'grain',size:[size,size],format:'rgba8unorm',
+    mipLevelCount:10,usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_DST});
+  let level=texels;
+  for(let w=size,mipLevel=0;w>=1;w>>=1,mipLevel++){
+    device.queue.writeTexture({texture,mipLevel},level,{bytesPerRow:w*4},[w,w]);
+    bytes+=level.length;
+    const half=w>>1,dst=new Uint8Array(half*half*4);
+    for(let j=0;j<half;j++)for(let i=0;i<half;i++)for(let k=0;k<4;k++){
+      const a=8*(j*w+i)+k;
+      dst[4*(j*half+i)+k]=(level[a]+level[a+4]+level[a+w*4]+level[a+w*4+4]+2)>>2;
+    }
+    level=dst;
+  }
+  return texture.createView();
+}
+function layout(widths,instance=false,base=0){
+  let count=0;
+  const attributes=widths.map((n,i)=>{
+    const offset=count*4;count+=n;
+    return {shaderLocation:base+i,offset,format:n===1?'float32':'float32x'+n};
+  });
+  return {attributes,arrayStride:count*4,stepMode:instance?'instance':'vertex'};
+}
+function fieldView(size){
+  bytes+=size*size*8;
+  return device.createTexture({size:[size,size],format:'rgba16float',
+    usage:GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.COPY_SRC}).createView();
+}
+function depthTexture(size){
+  return device.createTexture({size,format:'depth24plus',
+    usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
+}
+function resize(){
+  // Match the visible canvas as Safari expands its bars or rotates.
+  const w=canvas.clientWidth,h=canvas.clientHeight;
+  if(!w||!h)return;
+  const r=min(devicePixelRatio,1.8,sqrt([690000,1160000,1960000][quality]/(w*h)));
+  const width=max(1,round(w*r)),height=max(1,round(h*r));
+  if(resources.depth&&canvas.width===width&&canvas.height===height)return;
+  canvas.width=width;canvas.height=height;
+  if(resources.depth)resources.depth.destroy();
+  resources.depth=depthTexture([canvas.width,canvas.height]);
+  depthView=resources.depth.createView();
+}
+async function init(){
+  if(!navigator.gpu)throw Error('WebGPU対応ブラウザでHTTPSまたはローカルファイルから開いてください');
+  const adapter=await navigator.gpu.requestAdapter();
+  if(!adapter)throw Error('WebGPUデバイスが見つかりません。対応端末で開いてください。');
+  device=await adapter.requestDevice();
+  device.addEventListener('uncapturederror',e=>fail(e.error));
+  device.lost.then(()=>fail(Error('GPUへの接続が切れました。ページを再読み込みしてください。')));
+  context=canvas.getContext('webgpu');
+  format=navigator.gpu.getPreferredCanvasFormat();
+  context.configure({device,format,alphaMode:'opaque'});
+  device.pushErrorScope('validation');
+  const {STORAGE,VERTEX,UNIFORM,COPY_SRC,MAP_READ}=bufUsage;
+  const s=(label,size)=>buffer(label,size,STORAGE|COPY_SRC);
+  const r=resources;
+  r.params=buffer('step',176,UNIFORM);
+  r.pulses=s('stamps',packets.byteLength);
+  r.forces=s('sand impulses',512*512*16);
+  r.sand=[0,1].map(()=>s('sand',512*512*16));r.track=fieldView(512);
+  r.hits=s('ripple impulses',256*256*4);
+  r.pool=[0,1].map(()=>s('waves',256*256*8));r.rings=fieldView(256);
+  // Share the two bends and endpoints of each lock between its four
+  // triangles. Every variation still samples the same follicles and wind.
+  const locks=new Uint16Array(Array.from({length:13},(_,n)=>
+    [0,1,2,2,1,3,2,3,4,4,3,5].map(i=>6*n+i)).flat());
+  r.lockIndices=buffer('strand indices',locks.byteLength,bufUsage.INDEX,locks);
+  r.drops=s('airborne',dotSlots*48);
+  r.dots=buffer('spray',dotSlots*48,VERTEX|STORAGE|COPY_SRC);
+  r.drawDots=buffer('live spray',16,bufUsage.INDIRECT|STORAGE|COPY_SRC,new Uint32Array([4,0,0,0]));
+  r.pads=s('sensors',64);
+  r.skin=buffer('muscle',skinData.byteLength,VERTEX|STORAGE);
+  r.hair=s('follicles',14592*96);
+  r.anatomy=s('coat regions',anatomy.byteLength);
+  for(let i=0;i<3;i++)downloads.push(buffer('contact samples',64,MAP_READ));
+  r.view=buffer('camera',208,UNIFORM);
+  r.light=buffer('sun',208,UNIFORM);
+  r.mirror=buffer('reflected camera',208,UNIFORM);
+  // Independent of screen size. One filtered silhouette, no extra hair layers.
+  const tile=[384,256];
+  r.reflected=device.createTexture({label:'wet sand',size:tile,format,
+    usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
+  r.mirrorDepth=depthTexture(tile).createView();
+  bytes+=tile[0]*tile[1]*8;
+  r.shadow=depthTexture([1024,1024]).createView();bytes+=1024*1024*4;
+  const visibility=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT;
+  const entries=[{buffer:{}},{sampler:{}},{texture:{}},{texture:{sampleType:'depth'}},
+    {texture:{}},{texture:{}},{buffer:{type:'read-only-storage'}},{texture:{}}].map((item,binding)=>
+      ({binding,visibility:binding===6?GPUShaderStage.VERTEX:visibility,...item}));
+  const group=device.createBindGroupLayout({entries});
+  const drawLayout=device.createPipelineLayout({bindGroupLayouts:[group]});
+  const sampler=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',
+    minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'});
+  const grain=grainField();
+  function drawGroup(view,shadow,reflection=grain){
+    const slots=[{buffer:view},sampler,r.track,shadow,grain,r.rings,{buffer:r.hair},reflection];
+    return device.createBindGroup({layout:group,entries:slots.map((resource,binding)=>({binding,resource}))});
+  }
+  sharedGroup=drawGroup(r.view,r.shadow,r.reflected.createView());
+  r.mirrorGroup=drawGroup(r.mirror,r.shadow);
+  sunGroup=drawGroup(r.light,depthTexture([1,1]).createView());
+  const gpu=device.createShaderModule({label:'simulation',code:simulation});
+  const tasks=[];
+  const slots={
+    stamp:[0,1,2,6],erode:[0,2,3,4,5],wave:[0,6,7,8,9],feel:[0,3,12],
+    emit:[0,1,10],moveDrops:[0,3,10,11,16],comb:[0,13,14,15]
+  };
+  for(const [entryPoint,used] of Object.entries(slots)){
+    tasks.push(device.createComputePipelineAsync({label:entryPoint,layout:'auto',compute:{module:gpu,entryPoint}})
+      .then(p=>{
+        kernels[entryPoint]=p;
+        groups[entryPoint]=[0,1].map(i=>{
+          const all=[r.params,r.pulses,r.forces,r.sand[i],r.sand[1-i],r.track,r.hits,r.pool[i],r.pool[1-i],
+            r.rings,r.drops,r.dots,r.pads,r.skin,r.hair,r.anatomy,r.drawDots];
+          const entries=used.map(binding=>({binding,resource:[5,9].includes(binding)?all[binding]:{buffer:all[binding]}}));
+          return device.createBindGroup({layout:p.getBindGroupLayout(0),entries});
+        });
+      }));
+  }
+  const coat=[3,3,3,4,2,4,3],grid=[layout([2])];
+  const layouts={sky:[],land:grid,sea:grid,actor:[layout([3]),layout([3,3,3,3,4],true,1)],
+    skin:[layout(coat)],locks:[layout(coat,true)],spray:[layout([3,4,1,4],true)]};
+  for(const [key,buffers] of Object.entries(layouts)){
+    const module=device.createShaderModule({label:key,code:shared+'\n'+materials[key]});
+    const alpha=['spray','skin','locks'].includes(key);
+    const blend=alpha?{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha:{srcFactor:'one',dstFactor:'one-minus-src-alpha'}}:undefined;
+    const options={layout:drawLayout,vertex:{module,entryPoint:'vs',buffers},
+      primitive:{cullMode:key==='actor'?'back':'none',topology:key==='spray'?'triangle-strip':'triangle-list'},
+      depthStencil:{depthWriteEnabled:key!=='spray',depthCompare:'less-equal',format:'depth24plus'}};
+    tasks.push(device.createRenderPipelineAsync({...options,label:key,fragment:{module,entryPoint:'fs',
+      targets:[{format,blend}]}}).then(p=>pipes[key]=p));
+    if(key==='actor'||key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:key+'Depth'})
+      .then(p=>pipes[key+'Depth']=p));
+  }
+  const warp=i=>.012*i+Math.sign(i)*pow(max(0,abs(i)-65)/125,4)*118.2;
+  r.dunes=surface(380,380,(i,j)=>[warp(i-190),warp(j-190)]);
+  r.farDunes=surface(260,260,(i,j)=>[warp((i-130)*1.46),warp((j-130)*1.46)]);
+  r.surf=surface(212,370,(i,j)=>{
+    const x=i/212,z=(j-185)/185;
+    return [2.4-9.12*x-131*x**4,z*10.6+132*z**5];
+  });
+  r.detail=[ball(6),ball(12),ball(16)];
+  coastline();resize();
+  r.parts=buffer('dog details',65536,VERTEX);
+  r.objects=buffer('coast',scenery.length*4,VERTEX);
+  await Promise.all(tasks);
+  const error=await device.popErrorScope();if(error)throw error;
+}
+function coastline(){
+  // Keep the original beach layout independent of any offshore scenery.
+  let seed=1334515064;
+  function random(){seed=(Math.imul(1664525,seed)+1013904223)>>>0;return seed/4294967296}
+  const cream=[1,.883,.686];
+  for(let i=0;i<155;i++){
+    const x=2+random()*42,z=random()*108-54;
+    for(let j=0;j<7;j++){
+      const px=x+random()*.15,pz=z+random()*.14;
+      const b=[px,terrain(px,pz)-.03,pz];
+      const e=add(b,[.176*(random()-.32),.12+random()*.24,.28*(random()-.53)]);
+      link(b,e,.008,[.46+random()*.24,.54+random()*.16,.208],0,.51);
+    }
+  }
+  for(let i=0;i<190;i++){
+    const z=random()*128-64,x=shore(z)+.8+random()*14,r=.017+random()**4*.087;
+    part([x,terrain(x,z),z],[r,r*.55,r*.89],i%3?[.585,.378,.253]:cream,9);
+  }
+  scenery=smoothParts;smoothParts=[];
+}
+
+// Compose the shot around the smoothed view direction. Shift both the
+// eye and target together so recentring alone cannot reverse the pan.
+function leadRatio(d){
+  const width=.363*canvas.width/canvas.height;
+  return (.161*d.lookAhead+.078*d.surfArc)*clamp(width,.23,.65)*d.chase;
+}
+function cameraYaw(d,side=leadRatio(d)){
+  const heading=d.yaw+.38*d.flick;
+  const delta=wrap(d.follow+d.camAngle-atan2(side,1)-.31*d.surfArc*clamp(canvas.width/canvas.height,.45,1)-heading);
+  if(abs(delta)<=.36)return heading+delta;
+  const rear=Math.sign(delta)*(.36+.24*Math.tanh((abs(delta)-.36)/.24));
+  return heading+mix(delta,rear,smooth(0,1,d.chase));
+}
+function scene(){
+  const d=sim,side=leadRatio(d),a=cameraYaw(d,side);
+  focus=[d.x,d.y+.242+d.bounce*.028,d.z];
+  const x=d.x-d.camDist*sin(a),z=d.z-d.camDist*cos(a);
+  // Keep the line from the camera to the paws clear over dune crests.
+  // Follow the slope *behind* the dog. From a crest, reveal the drop
+  // before the front paws go over it and pan back out at the runout.
+  const behind=terrain(x,z);
+  const rise=clamp(mix(behind-d.y,-d.camDist*d.gradeView,.57),-.55-.48*d.climb,1.26);
+  // Ignore the short undulations of the beach, keep the long dune profile.
+  const groundFollow=.115+.58*smooth(3.3,7,d.x-shore(d.z));
+  let eyeY=max(behind+.26,d.y+d.camH+d.chase*(groundFollow*rise+.058*d.surf));
+  for(let i=1;i<10;i++){
+    const t=i*.10;
+    const dune=terrain(mix(d.x,x,t),mix(d.z,z,t));
+    eyeY=max(eyeY,d.y+.042+(dune-d.y-.017)/t);
+  }
+  camera=[x,eyeY,z];
+  // Keep pitch independent of the lateral offset, even on narrow screens.
+  const aspect=canvas.width/canvas.height;
+  const hy=(.363+.022*d.surf)*max(1,mix(1.24,.64,d.chase)/aspect);
+  lens=[hy*aspect,hy];
+  // Aim towards the open side of the bend. Normalise by the field of
+  // view so the composition also works in a narrow portrait viewport.
+  const offset=d.camDist*side;
+  const lift=(.052+.49*(hy-.363)+.086*d.surf)*d.framing-d.chase*d.lower;
+  const aim=add(focus,[cos(a)*offset,lift,-sin(a)*offset]);
+  const front=unit(sub(aim,camera)),right=unit(cross(front,up));
+  axes=[...right,...cross(right,front),...front];
+  smoothParts=[];corgi();
+
+  // Small beach objects outside the view do not consume vertex work.
+  visibleScenery.length=0;
+  for(let i=0;i<scenery.length;i+=16){
+    const x=scenery[i]-camera[0],y=scenery[i+1]-camera[1],z=scenery[i+2]-camera[2];
+    const size=max(.2,abs(scenery[i+3])+abs(scenery[i+4])+abs(scenery[i+5]),
+      abs(scenery[i+6])+abs(scenery[i+7])+abs(scenery[i+8]),
+      abs(scenery[i+9])+abs(scenery[i+10])+abs(scenery[i+11]));
+    if(size<.36&&x*x+z*z>640&&scenery[i+1]<3.1)continue;
+    if(size<.36&&x*x+z*z<d.camDist*d.camDist&&abs(x*right[0]+z*right[2])<.33)continue;
+    const viewDepth=x*front[0]+y*front[1]+z*front[2];
+    if(viewDepth<-size||abs(x*right[0]+z*right[2])>lens[0]*viewDepth+size*1.6)continue;
+    for(let j=0;j<16;j++)visibleScenery.push(scenery[i+j]);
+  }
+  renderFrame(d.x<24||front[0]<.65);
+}
+function computeFrame(encoder,r,d){
+  const elapsed=clamp(clock-previousTime,0,.1);
+  const iterations=clamp(round(elapsed*60),1,6);
+  const center=[round(d.x/cell),round(d.z/cell)];
+  if(resetFields||clock-previousTime>.7){
+    for(const b of [...r.sand,...r.pool,r.forces,r.hits,r.hair,r.drops])encoder.clearBuffer(b);
+    previousCell=center;resetFields=false;
+  }
+  const data=new Float32Array([d.x,d.y,d.z,clock,d.vx,d.vz,sin(d.yaw),cos(d.yaw),
+    d.terrainRoll,d.grade,d.drift,d.climb,d.slide,d.surf,d.crossing,d.speed,
+    elapsed,elapsed/iterations,packetCount,skinCount,d.airflow,d.heave,d.accel,TAU*d.phase,
+    ...feet.flatMap(f=>[f.x,f.z,f.load,f.flex]),...previousCell,d.soak,0]);
+  const count=packetCount;
+  device.queue.writeBuffer(r.params,0,data);
+  if(count)device.queue.writeBuffer(r.pulses,0,packets,0,count*16);
+  packetCount=queuedDots=0;previousTime=clock;previousCell=center;
+  // Only the instance count changes. No particle data returns to the CPU.
+  encoder.clearBuffer(r.drawDots,4,4);
+  const pass=encoder.beginComputePass();
+  const run=(name,x,y=1,z=1)=>{
+    pass.setPipeline(kernels[name]);pass.setBindGroup(0,groups[name][sideIndex]);
+    pass.dispatchWorkgroups(x,y,z);
+  };
+  if(count){run('stamp',3,3,count);run('emit',4,count)}
+  for(let j=0;j<iterations;j++){
+    run('erode',64,64);run('wave',32,32);sideIndex=1-sideIndex;
+  }
+  run('moveDrops',dotSlots/64);run('comb',Math.ceil(skinCount/64));run('feel',1);
+  pass.end();
+}
+function renderFrame(seeOcean){
+  const r=resources,d=sim,q=device.queue;
+  const layers=[3,5,7][quality];
+  const film=1-smooth(2.52,3.24,d.x-shore(d.z));
+  const data=new Float32Array([...camera,clock,...focus,d.speed,
+    ...axes.slice(0,3),0,...axes.slice(3,6),0,...axes.slice(6,9),0,
+    ...lens,canvas.width,canvas.height,d.airflow,0,TAU*d.phase,d.heave,d.eyePan,d.eyeLift,0,canvas.height/lens[1],
+    0,layers,film,0,
+    ...feet.flatMap(f=>[f.x,f.z,max(0,f.raise||0),clamp(f.load)])]);
+  q.writeBuffer(r.view,0,data);
+  if(film>.001){
+    // Reflect the eye and all three axes in the local beach tangent.
+    // Its normal includes the curvature of the receding shoreline.
+    const n=unit([terrain(d.x-.04,d.z)-terrain(d.x+.04,d.z),.08,
+      terrain(d.x,d.z-.04)-terrain(d.x,d.z+.04)]);
+    const reflect=a=>sub(a,mul(n,2*dot(a,n)));
+    const origin=[d.x,d.y,d.z];
+    const mirrored=data.slice();
+    mirrored.set(add(origin,reflect(sub(camera,origin))));
+    for(let i=0;i<3;i++)mirrored.set(reflect(axes.slice(3*i,3*i+3)),8+4*i);
+    mirrored[34]=0;
+    q.writeBuffer(r.mirror,0,mirrored);
+  }
+  new Uint32Array(data.buffer)[32]=1;q.writeBuffer(r.light,0,data);
+  q.writeBuffer(r.parts,0,new Float32Array(smoothParts));
+  if(visibleScenery.length)q.writeBuffer(r.objects,0,new Float32Array(visibleScenery));
+  q.writeBuffer(r.skin,0,skinData,0,skinCount*skinStride);
+  if(!skinBuilt){
+    q.writeBuffer(r.anatomy,0,anatomy);
+    const indices=new Uint32Array(skinIndex);
+    r.index=buffer('coat indices',indices.byteLength,bufUsage.INDEX,indices);
+    skinBuilt=true;
+  }
+  const encoder=device.createCommandEncoder();
+  computeFrame(encoder,r,d);
+  const sample=downloads.pop(),stamp=generation;
+  if(sample)encoder.copyBufferToBuffer(r.pads,0,sample,0,64);
+  function passOptions(view,colorAttachments){
+    return {colorAttachments,depthStencilAttachment:{view,depthClearValue:1,depthLoadOp:'clear',depthStoreOp:'store'}};
+  }
+  let pass=encoder.beginRenderPass(passOptions(r.shadow,[]));
+  function mesh(pipe,shape,instances,count=1){
+    if(!count)return;
+    pass.setPipeline(pipe);pass.setVertexBuffer(0,shape.v);
+    if(instances)pass.setVertexBuffer(1,instances);
+    pass.setIndexBuffer(shape.i,'uint32');pass.drawIndexed(shape.count,count);
+  }
+  function coat(shadow){
+    pass.setPipeline(shadow?pipes.skinDepth:pipes.skin);
+    pass.setVertexBuffer(0,r.skin);pass.setIndexBuffer(r.index,'uint32');
+    pass.drawIndexed(skinIndex.length,shadow?1:layers+1);
+    if(!shadow){
+      pass.setPipeline(pipes.locks);pass.setVertexBuffer(0,r.skin);
+      pass.setIndexBuffer(r.lockIndices,'uint16');
+      pass.drawIndexed(12*[2,3,5][quality],skinCount);
+      const back=cos(cameraYaw(d)-d.yaw),extra=round([2,5,8][quality]*smooth(-.08,.57,back));
+      if(extra>0)for(const {start,count} of featherRanges)
+        pass.drawIndexed(12*extra,count,60,0,start);
+    }
+  }
+  pass.setBindGroup(0,sunGroup);
+  mesh(pipes.actorDepth,r.detail[0],r.parts,smoothParts.length/16);coat(true);pass.end();
+  if(film>.001){
+    pass=encoder.beginRenderPass(passOptions(r.mirrorDepth,[{view:r.reflected.createView(),
+      loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:0}}]));
+    pass.setBindGroup(0,r.mirrorGroup);
+    pass.setPipeline(pipes.skin);pass.setVertexBuffer(0,r.skin);
+    pass.setIndexBuffer(r.index,'uint32');pass.drawIndexed(skinIndex.length,1);
+    pass.end();
+  }
+  const color={view:context.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',
+    clearValue:{r:.6,g:.73,b:.86,a:1}};
+  pass=encoder.beginRenderPass(passOptions(depthView,[color]));
+  pass.setBindGroup(0,sharedGroup);
+  pass.setPipeline(pipes.sky);pass.draw(3);
+  mesh(pipes.land,quality?r.dunes:r.farDunes);
+  if(seeOcean)mesh(pipes.sea,r.surf);
+  mesh(pipes.actor,r.detail[0],r.objects,visibleScenery.length/16);
+  mesh(pipes.actor,r.detail[quality===2?2:1],r.parts,smoothParts.length/16);
+  coat(false);
+  pass.setPipeline(pipes.spray);pass.setVertexBuffer(0,r.dots);pass.drawIndirect(r.drawDots,0);
+  pass.end();
+  q.submit([encoder.finish()]);frameID++;
+  // Never stall a frame to ask for foot depth. Read four samples, ignore
+  // late results after resets, and bound the staging pool to three slots.
+  if(sample)sample.mapAsync(GPUMapMode.READ).then(()=>{
+    const values=new Float32Array(sample.getMappedRange());
+    if(stamp===generation&&values[3]>=probePads[3])probePads.set(values);
+    sample.unmap();downloads.push(sample);
+  }).catch(error=>{
+    console.error(error);
+    fail(Error('GPUから足元の高さを取得できません。ページを再読み込みしてください。'));
+  });
+}
+let audio,stage,drag=null,audioLead=0;
+
+// The audio graph has a separate seed, so switching on the sound cannot
+// change the beach. Each band is a noise-driven second-order resonator.
+function makeSound(ctx,now){
+  let state=413651;
+  const rand=()=>{state=(Math.imul(1664525,state)+1013904223)>>>0;return state/4294967296};
+  const rate=24000;
+  const output=ctx.createGain();output.gain.value=.86;output.connect(ctx.destination);
+  function grainBuffer(seconds,bands,shape,frequency=1,sweep=null){
+    const n=round(rate*seconds),buf=ctx.createBuffer(1,n,rate),v=buf.getChannelData(0);
+    for(const [hz,q,level] of bands){
+      let y=0,z=0,p=0,r=0;
+      // Update moving formants in 2 ms blocks with continuous filter state.
+      // Stationary sounds keep one set of poles for the whole buffer.
+      for(let i=0;i<n;i+=sweep?48:n){
+        const pitch=frequency*(sweep?sweep(i/n):1);
+        const angle=TAU*clamp(hz*pitch,35,10600)/rate;
+        const a=sin(angle)/(2*q),b=2*cos(angle)/(1+a),c=(a-1)/(a+1);
+        const scale=level*sqrt(3*a/(1+a)),end=sweep?min(n,i+48):n;
+        for(let j=i;j<end;j++){
+          const x=rand()*2-1,w=b*y+c*z+(x-r)*scale;
+          v[j]+=w;z=y;y=w;r=p;p=x;
+        }
+      }
+    }
+    for(let j=0;j<n;j++)v[j]*=shape(j/n)*min(1,j/30,(n-1-j)/48);
+    return buf;
+  }
+  function play(buf,volume,pan,time,speed=1){
+    const source=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();
+    source.buffer=buf;source.playbackRate.value=speed;
+    g.gain.value=volume;p.pan.value=clamp(pan,-1,1);
+    source.connect(g).connect(p).connect(output);source.start(time);
+  }
+  // Independent noise lengths keep the two sides decorrelated. Gains and
+  // spectral motion follow the wave lip, the wind and the sliding pads.
+  function bed(seconds,bands,texture=0){
+    let grit=1;
+    const buf=grainBuffer(seconds,bands,()=>{
+      if(texture&&rand()<.016)grit=.19+2.1*rand()**4;
+      return mix(1,grit,texture);
+    });
+    const source=ctx.createBufferSource(),g=ctx.createGain(),p=ctx.createStereoPanner();
+    source.buffer=buf;source.loop=true;g.gain.value=0;
+    source.connect(g).connect(p).connect(output);source.start();
+    return (t,level,speed,pan,tau)=>{
+      g.gain.setTargetAtTime(level,t,tau);
+      p.pan.setTargetAtTime(clamp(pan,-.95,.95),t,.095);
+      source.playbackRate.setTargetAtTime(speed,t,tau);
+    };
+  }
+  const swell=bed(5.37,[[158,.94,.38],[493,1.17,.76],[1070,.86,.48]]);
+  const foam=bed(4.29,[[860,.87,.48],[2080,1.12,.69],[4750,.86,.47]]);
+  const wind=bed(6.17,[[89,.91,.54],[290,.92,.65],[674,1.05,.45]]);
+  const breeze=bed(3.71,[[438,.8,.78],[897,1.2,.44],[1570,.94,.22]]);
+  const rasp=bed(2.69,[[730,1.4,.34],[1450,1.22,.54],[2480,1,.51],[5610,1,.59]],.8);
+  const silt=bed(1.93,[[211,.72,.61],[604,1.1,.70],[1100,1.25,.34]],.51);
+  const air=bed(2.23,[[1640,1.2,.44],[3210,1,.65],[5800,1,.48]],.3);
+  function update(d){
+    const t=now(),a=cameraYaw(d),sea=d.x-shore(d.z);
+    const near=1-.84*smooth(1,21,sea);
+    const crest=runup(d.z,clock);
+    const breakUp=smooth(-.42,.53,crest),backwash=smooth(-.47,.33,runup(d.z,clock-.76));
+    const pan=.58*cos(a),gust=.51+.25*sin(clock*.81-.09*d.z)+.17*cos(clock*1.56+.05*d.x)+.07*sin(3.74*clock);
+    const high=smooth(.25,9,d.y),speed=smooth(.1,5,d.speed);
+    swell(t,near*(.008+.028*breakUp**1.7),.81+.14*backwash,pan-.24,.27);
+    foam(t,near*(.003+.016*backwash+.004*breakUp),.78+.18*breakUp,pan+.28,.24);
+    wind(t,(.005+.011*gust+.009*high+.002*speed),.73+.14*gust,-.43*cos(a+.3),.37);
+    breeze(t,(.001+.006*gust+.005*high+.007*speed),.68+.29*speed,.51*cos(a+.62),.23);
+    // Cross-slope shear, downhill glide and uphill digging differ both in
+    // grain size and lateral placement. Use travel direction even in a skid.
+    const cross=(d.vx*cos(d.yaw)-d.vz*sin(d.yaw))/max(.2,d.speed);
+    const fall=clamp(-d.grade-d.terrainRoll*cross,-1,1);
+    const load=clamp(.84*d.slide+.55*d.crossing+.32*d.climb+.27*d.scramble);
+    const friction=load*smooth(.05,2.5,d.speed)*(1-.9*smooth(0,.04,d.depth));
+    const damp=moisture(d.x,d.z);
+    const side=clamp(.64*d.bankSide*d.stance-.32*cross,-.86,.86)*cos(a-d.yaw);
+    rasp(t,friction*(.031-.020*damp),.81+.19*speed+.17*fall+.12*abs(cross),side,.057);
+    silt(t,friction*(.01+.012*damp+.011*d.climb),.88-.16*fall+.18*d.loss,side*.66,.078);
+    air(t,.018*speed*smooth(.004,.087,d.depth),.88+.28*speed,side*.24,.066);
+  }
+  function drops(buf,n,hz){
+    const arr=buf.getChannelData(0);
+    for(let j=0;j<n;j++){
+      const start=round(rand()**1.6*arr.length*.82);
+      const w=TAU*hz*(.6+1.7*rand())/rate,vol=.12+.36*rand();
+      let a=0;
+      for(let i=0;i<720&&start+i<arr.length;i++){
+        a+=w*(1+.0011*i);
+        arr[start+i]+=vol*min(i/18,1)*sin(a)*exp(-i/176);
+      }
+    }
+  }
+  // Sand, packed wet sand, shallow wash, then a deeper water impact.
+  const feetBands=[
+    [[162,1.1,.66],[560,1,.28],[1380,1.45,.33],[3660,.92,.56]],
+    [[128,1.5,.83],[352,1.28,.49],[850,1.14,.26],[1870,.85,.22]],
+    [[204,1.1,.62],[691,1,.34],[1850,.8,.51],[4500,1,.42]],
+    [[129,1.3,.81],[332,.89,.58],[873,1,.45],[2040,.76,.36]]
+  ];
+  function step(d,f,wet,depth,force){
+    const kind=padSurface(wet,depth),water=kind>=2;
+    const angle=cameraYaw(d)-d.yaw;
+    const tilt=clamp(-f.side*d.terrainRoll,-.65,.65);
+    const speed=smooth(.18,4,d.speed);
+    const pan=-.31*f.side*cos(angle)+(f.front?.23:-.19)*sin(angle);
+    const seconds=[.189,.125,.222,.294][kind]*(1.1-.23*speed)*(.89+.27*rand());
+    const pitch=(.84+.28*rand()-.12*tilt)*(f.front?.91:1.06);
+    const soft=kind===0;
+    const buf=grainBuffer(seconds,feetBands[kind],u=>{
+      const pad=smooth(0,soft?.124:.075,u)*exp(-u*(water?6:10));
+      const trail=sin(PI*u)**1.23*exp(-(water?1.7:2.6)*u);
+      return pad+(water?1:soft?.83:.52)*trail*(.42+rand());
+    },pitch);
+    if(water)drops(buf,kind===3?43:23,kind===3?371:1340);
+    const gain=[.041,.054,.072,.095][kind]*(f.front?.95:.7)*(.77+.43*rand())*
+      (.84+.24*speed)*(.4+.61*clamp(force,0,1.6));
+    play(buf,gain,pan,now());
+  }
+  function breath(d,inhale,impact,period){
+    const a=cameraYaw(d)-d.yaw-d.gaze;
+    const slope=clamp(d.grade,-1,1),power=d.breath.effort,oral=d.breath.mouth;
+    // Spectral peaks measured on isolated nasal and open-mouth samples.
+    // Blend the two air paths continuously as the jaw closes.
+    const pitch=.941+.095*rand()+.022*power+.023*slope;
+    const span=min(.72,period*(inhale?.403:.495))*(.91+.17*rand());
+    const nose=inhale?[[420,3,.206],[1380,8,.59],[1610,4,.21],[2950,3,.17],[4780,2,.21]]:
+      [[365,2,.27],[1335,9,.55],[1480,5,.24],[2590,4,.14],[4420,3,.201]];
+    const mouth=inhale?[[510,4,.13],[1040,8,.50],[1320,6,.35],[2350,4,.14],[4400,3,.18]]:
+      [[525,3,.12],[921,9,.68],[1220,7,.31],[2160,4,.10],[4480,3,.28]];
+    const bands=nose.map((band,i)=>band.map((p,j)=>mix(p,mouth[i][j],oral)));
+    const bend=.055+.066*rand(),pulse=rand()*TAU;
+    const buf=grainBuffer(span,bands,u=>{
+      const puff=impact?.19*smooth(0,.056,u)*exp(-12*u):0;
+      const attack=inhale?.53+u*.9:1.64-u*1.49;
+      const flutter=1-oral*(.14+.11*sin(pulse))*smooth(.34,.82,u)*(.5+.5*cos(29*u+pulse));
+      const grain=(.98+.165*sin(15*u+pulse)+.059*sin(41*u+pulse))*flutter;
+      return (sin(PI*u)**(inhale?1.04:.83)*attack+puff)*grain;
+    },pitch,u=>1+bend*(inhale?.68-u:sin(PI*u)-.34)+.032*sin(pulse+13*u));
+    // Let the pads lead the rhythm during a run. Carry the occasional
+    // stronger breath across several strides, then hear the recovery
+    // as the dog slows. A close pass in the surf favours splashes.
+    const running=smooth(.45,2.65,d.speed);
+    const phrase=smooth(-.42,.83,sin(clock*2.64)+.47*sin(clock*1.17));
+    const carry=mix(.65,mix(.21,.52,phrase),running)*(1-.43*smooth(.004,.054,d.depth));
+    const level=(.009+.050*power+.012*max(0,slope)+.009*Number(impact))*
+      (inhale?mix(.80,.60,oral):1)*(.72+.44*rand())*carry*mix(.50,.82,oral);
+    play(buf,level*(1-.15*cos(a)),.31*sin(a),now(),.95+.09*rand());
+  }
+  function flick(d,sign){
+    const buf=grainBuffer(.153,[[351,1,.43],[1280,1,.54],[3720,1,.43]],u=>sin(PI*u)**.7*(1-u));
+    drops(buf,18,1240);
+    play(buf,.094*d.shakePower,sign*.59*cos(cameraYaw(d)-d.yaw),now(),.86+.3*rand());
+  }
+  return {update,step,breath,flick};
+}
+function audioStart(){
+  if(!audio){
+    audio=new AudioContext();
+    stage=makeSound(audio,()=>audio.currentTime+.009+audioLead);
+  }
+  const enabled=$('sound').getAttribute('aria-pressed')!=='true';
+  $('sound').setAttribute('aria-pressed',enabled);
+  score=enabled?stage:null;
+  if(enabled){audio.resume();score.update(sim)}else audio.suspend();
+}
+function view(){
+  sim.view=(sim.view+1)%4;sim.orbit=0;sim.lift=0;
+  say(['ななめ前','追いかける','横から','正面'][sim.view]);
+}
+function controls(){
+  $('tour').onclick=tour;
+  $('sound').onclick=audioStart;$('camera').onclick=view;
+  $('ride').onclick=()=>{autoOff();run(!sim.go)};
+  $('help').onclick=()=>{clearTouches();$('panel').showModal()};
+  $('close').onclick=()=>$('panel').close();
+  $('reset').onclick=()=>{$('panel').close();reset()};
+  const root=document.documentElement,full=$('full');
+  const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
+  full.hidden=standalone||!document.fullscreenEnabled||!root.requestFullscreen;
+  $('standaloneHint').hidden=standalone||!full.hidden||!CSS.supports('-webkit-touch-callout','none');
+  full.onclick=async()=>{
+    try{
+      if(document.fullscreenElement)await document.exitFullscreen();
+      else await root.requestFullscreen();
+    }catch{say('この画面では全画面に切り替えられません')}
+  };
+  document.addEventListener('fullscreenchange',()=>{
+    const active=!!document.fullscreenElement;
+    full.setAttribute('aria-pressed',String(active));
+    full.title=active?'全画面を終了':'全画面';
+    full.setAttribute('aria-label',full.title);
+    resize();
+  });
+  // Each thumb owns its contact. Releasing one must not cancel the other.
+  const held=new Map();
+  function release(e){
+    const entry=held.get(e.pointerId);
+    if(!entry)return;
+    held.delete(e.pointerId);
+    for(const other of held.values())if(other.b===entry.b)return;
+    entry.b.classList.remove('down');keys.delete(entry.k);
+  }
+  function releaseDrag(){
+    sim.touchSteer=0;
+    drag=null;
+  }
+  function clearTouches(){
+    for(const pointerId of held.keys())release({pointerId});
+    releaseDrag();
+  }
+  for(const [id,k] of [['left','ArrowLeft'],['right','ArrowRight'],['brake','Space']]){
+    const b=$(id);
+    b.onpointerdown=e=>{
+      b.setPointerCapture(e.pointerId);held.set(e.pointerId,{b,k});
+      autoOff();keys.add(k);if(!sim.go)run(true);b.classList.add('down')
+    };
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;
+  }
+  addEventListener('keydown',e=>{
+    if($('panel').open||e.altKey||e.ctrlKey||e.metaKey)return;
+    const k=e.code;
+    if(k.startsWith('Arrow')||k==='Space'||k==='Enter')e.preventDefault();
+    if(e.repeat)return;
+    if(k==='KeyP')tour();
+    if(['KeyW','KeyA','KeyD','KeyS','Space','Enter'].includes(k)||k.startsWith('Arrow'))autoOff();
+    if(k==='KeyR')reset();
+    if(k==='KeyC')view();
+    if(k==='KeyH')$('ui').hidden=!$('ui').hidden;
+    if(k==='Enter')run(!sim.go);
+    if(['KeyW','KeyA','KeyD','ArrowUp','ArrowLeft','ArrowRight','Space'].includes(k)&&!sim.go)run(true);
+    keys.add(k);
+  });
+  addEventListener('keyup',e=>keys.delete(e.code));
+  addEventListener('blur',()=>{keys.clear();clearTouches()});
+  canvas.onpointerdown=e=>{
+    if(drag||(held.size&&e.pointerType!=='touch'))return;
+    canvas.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,orbit:sim.orbit,lift:sim.lift,moved:false,
+      drive:e.pointerType==='touch',throttleY:e.clientY,pace:sim.pace,
+      travel:clamp(canvas.clientHeight*.30,76,120)};
+  };
+  function driveTouch(x,y){
+    // Steering is relative to the initial press. Vertical motion sets
+    // a persistent throttle. A small amount of play filters sideways jitter.
+    const range=drag.travel*.58;
+    const offset=drag.x-x;
+    sim.touchSteer=Math.sign(offset)*clamp((abs(offset)-7)/range);
+    const delta=drag.throttleY-y;
+    const slack=drag.adjusting?3:8;
+    if(abs(delta)<=slack)return;
+    const step=delta-Math.sign(delta)*slack;
+    drag.throttleY=y+Math.sign(delta)*3;
+    drag.adjusting=true;
+    // Consume excess travel at both ends so reversing always responds.
+    drag.pace=clamp(drag.pace+step*topPace/drag.travel,0,topPace);
+    if(drag.pace<(sim.go?.24:.43)){
+      if(sim.go)run(false);
+      return;
+    }
+    if(!sim.go)run(true);
+    setPace(drag.pace);
+  }
+  canvas.onpointermove=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+    if(!drag.moved&&hypot(dx,dy)<(drag.drive?8:5))return;
+    if(drag.drive){
+      if(!drag.moved&&autoRide)autoOff();
+      drag.moved=true;
+      driveTouch(e.clientX,e.clientY);
+      return;
+    }
+    drag.moved=true;
+    const arc=drag.orbit+dx*.009;
+    sim.orbit=sim.view===1?clamp(arc,-.83,.83):arc;
+    sim.lift=clamp(drag.lift+dy*.006,-.24,.73);
+  };
+  canvas.onpointerup=e=>{
+    if(!drag||drag.id!==e.pointerId)return;
+    if(!drag.moved&&!held.size)$('ui').hidden=drag.drive&&!$('ui').hidden;
+    releaseDrag();
+  };
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)releaseDrag()};
+  document.addEventListener('visibilitychange',()=>{
+    last=performance.now();budget=0;
+    if(document.hidden){keys.clear();clearTouches()}
+    if(audio&&score){if(document.hidden)audio.suspend();else audio.resume()}
+  });
+  addEventListener('resize',resize);
+  new ResizeObserver(resize).observe(canvas);
+  screen.orientation?.addEventListener('change',clearTouches);
+}
+let last=0,budget=0,frameWindow=0,samples=0;
+function tick(ms){
+  if(!ready)return;
+  const step=min(.125,(ms-last)*.001);last=ms;
+  if(!$('panel').open&&!document.hidden){
+    frameWindow+=step;samples++;
+    if(frameWindow>1.15){
+      const fps=samples/frameWindow;
+      const next=fps<34?max(0,quality-1):fps>56?min(2,quality+1):quality;
+      if(next!==quality){quality=next;resize()}
+      samples=frameWindow=0;
+    }
+    budget+=step;
+    // Spread sub-frame impacts over the audio clock on slower devices.
+    audioLead=0;
+    while(budget>=dt){physics();budget-=dt;audioLead+=dt}
+    audioLead=0;
+    scene();
+  }
+  requestAnimationFrame(tick);
+}
+let failed=false;
+function fail(error){
+  if(failed)return;
+  failed=true;ready=false;audio?.suspend();
+  $('status').textContent=error.message||String(error);
+  $('status').hidden=false;console.error(error);
+}
+(async()=>{
+  reset();await init();controls();physics();scene();
+  await device.queue.onSubmittedWorkDone();
+  if(failed)return;
+  $('status').hidden=true;ready=true;last=performance.now();requestAnimationFrame(tick);
+})().catch(fail);
+</script>
+</body>
+</html>
