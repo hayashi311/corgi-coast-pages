@@ -11,130 +11,55 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20rx%3D%2214%22%20fill%3D%22%23155968%22%2F%3E%3Cpath%20fill%3D%22%23ec9842%22%20d%3D%22M12%2029Q4%20-7%2024%2017Q32%2014%2040%2017Q60%20-7%2052%2029Q66%2052%2032%2058Q-2%2052%2012%2029%22%2F%3E%3Cpath%20fill%3D%22%23fff7df%22%20d%3D%22M32%2021Q28%2041%2010%2040Q11%2054%2032%2058Q53%2054%2054%2040Q36%2041%2032%2021%22%2F%3E%3Cpath%20stroke%3D%22%23271c21%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20d%3D%22M20%2033h0m24%200h0M30%2044h4l-2%202Z%22%2F%3E%3C%2Fsvg%3E">
 <title>コーギーと砂丘 ｜ CORGI COAST</title>
 <style>
-:root{color-scheme:light;--ink:#153b46;--paper:#fffaf0;--red:#e95131;--edge:clamp(15px,3vw,42px)}
+:root{color-scheme:light;--ink:#153b46}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;overscroll-behavior:none;-webkit-text-size-adjust:100%;-webkit-touch-callout:none}
-body{margin:0;overflow:hidden;-webkit-user-select:none;user-select:none;background:#8dd6ea;color:var(--ink);font:700 14px system-ui,"Hiragino Maru Gothic ProN",sans-serif;touch-action:none}
-canvas,main{position:fixed;left:0;top:0;width:100%;height:100%;height:100dvh;touch-action:none}
+body{margin:0;overflow:hidden;-webkit-user-select:none;user-select:none;background:#8dd6ea;color:var(--ink);font:600 14px system-ui,"Hiragino Sans",sans-serif}
+canvas,main{position:fixed;inset:0;width:100%;height:100%;height:100dvh;touch-action:none}
 canvas{cursor:grab}canvas:active{cursor:grabbing}
-main{pointer-events:none}button,dialog{pointer-events:auto;font:inherit;color:inherit}
-button{border:none;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;padding:0;touch-action:none}
-button:focus-visible{outline:3px solid #107a90;outline-offset:4px}
-button:hover{filter:brightness(1.07)}button:active,button.down{transform:scale(.94)}
-svg{width:22px;height:22px;stroke:currentColor;stroke-width:2;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.bar,header,footer,.pill{display:flex;align-items:center;gap:10px}
-header,footer{position:absolute;left:var(--edge);right:var(--edge);justify-content:space-between}
-header{top:calc(var(--edge) + env(safe-area-inset-top))}
-footer{bottom:calc(var(--edge) + env(safe-area-inset-bottom))}
-.pill,.circle{border-radius:99px;background:var(--paper);box-shadow:0 4px 16px #1e395029,inset 0 -2px #8a62231c}
-.pill{padding:0 19px;height:48px;letter-spacing:.04em}
-.circle{width:44px;height:44px}
-
-#logo{color:white;letter-spacing:.14em;text-shadow:0 2px 6px #1040658a,0 1px 15px #10406566;font:1000 24px/1.1 ui-rounded,"Arial Rounded MT Bold",system-ui;letter-spacing:.12em}
-#logo small{font-size:11px;letter-spacing:.27em;display:block;margin:5px 0 0 2px}
-[aria-pressed=true]#tour{background:#116875;color:white}
-#ride{pointer-events:auto;background:var(--red);color:#fff;height:54px;padding-inline:24px;font-size:16px}
-#brake{color:#fff;background:#124858e6;height:54px;min-width:117px}
-#guide{color:white;text-shadow:0 1px 5px #44260c,0 1px 16px #44260c8a;font-weight:600;letter-spacing:.055em}
-#guide i{font-style:normal;display:inline-block;border:1px solid #fffe;border-radius:6px;padding:2px 6px;background:#58321545;margin:0 2px}
-#notice{position:absolute;padding:8px 14px;border-radius:30px;text-align:center;white-space:nowrap;bottom:calc(var(--edge) + 74px + env(safe-area-inset-bottom));left:var(--edge);color:white;font-size:15px;background:#074456c9;transition:opacity .25s}
-
-#touch{display:none}#touch button{height:55px;width:55px;background:#fffbefde}
-#sound[aria-pressed=true] .mute{display:none}
-dialog{width:min(390px,92vw);padding:26px 29px 24px;border:0;border-radius:26px;background:var(--paper);font-weight:550;line-height:1.75}
-dialog::backdrop{background:#07374866;backdrop-filter:blur(5px)}
-h2{margin:0;font-size:20px}dt{color:#146477;font-weight:800}dd{margin:0}dl{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;font-size:13px}
-#close{background:var(--ink);color:white;width:100%}
-#reset{margin:12px auto 0;background:none;font-size:13px}
+main{pointer-events:none;color:white;text-shadow:0 1px 4px #321b10,0 0 9px #321b10cc;font-size:clamp(12px,1.3vw,15px);text-align:center}
+#hint,#notice{position:absolute;inset-inline:0;transition:opacity .28s}
+#hint{bottom:calc(18px + env(safe-area-inset-bottom));line-height:1.7}
+#notice{top:calc(16px + env(safe-area-inset-top));opacity:0}
+dialog{color:inherit;width:min(410px,94vw);max-height:calc(100dvh - 16px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:20px;border:0;border-radius:22px;background:#fffaf0;line-height:1.55}
+dialog::backdrop{background:#07374855;backdrop-filter:blur(4px)}
+h2{margin:0;font-size:18px}p{margin:8px 0 14px}
+.options{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+button{border:0;border-radius:12px;background:#173b460d;min-height:44px;cursor:pointer;font:inherit;color:inherit}
+button:focus-visible{outline:2px solid #107a90;outline-offset:-2px}
+button:hover{background:#173b461a}
+#close{background:var(--ink);color:white}
 #status{position:fixed;inset:0;background:#e2f5f8;display:grid;place-items:center;padding:20px}
-[hidden]{display:none!important}
-@media(max-width:960px){#guide{display:none}}
-@media(pointer:coarse),(max-width:740px){#guide{display:none}#touch{display:flex}}
-@media(max-width:650px){
-#logo{font-size:15px}#logo small{font-size:9px}header .bar{gap:4px}
-.circle{width:35px;height:35px}.circle svg{width:18px;height:18px}
-
-#notice{top:calc(116px + env(safe-area-inset-top));bottom:auto;font-size:12px}
-footer .bar{gap:6px}#touch button{width:46px;height:46px}
-#ride,#brake{padding:0 14px;min-width:0;font-size:13px;height:46px}
-}
-@media(max-width:400px){#logo small{display:none}.circle{width:30px;height:30px}header{left:9px;right:9px}header .bar{gap:3px}#logo{max-width:70px}#logo{font-size:13px}#ride,#brake{padding:0 10px}}
-@media(max-height:490px){:root{--edge:10px}#logo{font-size:17px}}
-#full[aria-pressed=true] .enter,#full[aria-pressed=false] .leave,.touchHelp,#rotate{display:none}
-dialog{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
-#pace{display:none}
-@media(pointer:coarse){
-  :root{--edge:12px}
-  header,footer{left:calc(var(--edge) + env(safe-area-inset-left));right:calc(var(--edge) + env(safe-area-inset-right))}
-  .circle{width:46px;height:46px;flex-shrink:0}
-  #touch{display:none}
-  #pace{display:flex;flex-direction:column;gap:5px;font-size:12px;color:white;line-height:1.35;letter-spacing:.03em;text-shadow:0 1px 4px #162822,0 0 6px #2a2828;padding:0 4px}
-  #pace i{display:block;border-radius:6px;background:#0b323870;height:5px;width:clamp(76px,14vw,124px);overflow:hidden;box-shadow:0 0 0 1px #fff6}
-  #pace i::before{content:'';display:block;background:#fff8de;height:100%;transform-origin:left;transform:scaleX(var(--speed,0))}
-  #pace[data-running] span{display:none}
-  #pace:not([data-running]) i{display:none}
-  .circle svg{width:21px;height:21px}
-  #reset{min-height:44px;margin:0 auto}
-  .touchHelp{display:block}
-  .touchHelp p{margin:8px 0;font-size:14px}
-  .keys,#logo small{display:none}
-  #notice{left:50%;transform:translateX(-50%);font-size:12px}
-  .bar{gap:3px}
-  @media(orientation:portrait){
-    #logo{display:none}
-    header{justify-content:center}
-    #rotate{display:block;position:absolute;top:calc(65px + env(safe-area-inset-top));width:100%;text-align:center;color:white;font-size:13px;text-shadow:0 1px 4px #102632}
-    #ride,#brake{padding:0 clamp(8px,3vw,16px);font-size:13px;height:48px}
-    footer{gap:3px}
-  }
-  @media(orientation:landscape) and (max-height:560px){
-    :root{--edge:10px}
-    #logo{font-size:15px;letter-spacing:.1em;max-width:none;opacity:.88}
-    header .bar{gap:3px}
-    header .circle{background:#12343f75;color:white;box-shadow:inset 0 0 0 1px #fff4}
-    #tour[aria-pressed=true]{background:#fbf3dc;color:#0c414c}
-    footer{bottom:calc(12px + env(safe-area-inset-bottom))}
-    footer .bar{gap:9px}
-    #ride,#brake{min-width:0;font-size:14px;letter-spacing:0;height:clamp(48px,14dvh,56px);padding-inline:clamp(12px,2.2vw,20px)}
-    #ride{min-width:92px}
-    #notice{top:calc(62px + env(safe-area-inset-top));bottom:auto;padding:5px 12px}
-    dialog{width:min(550px,100vw - 32px - env(safe-area-inset-left) - env(safe-area-inset-right));padding:15px 22px;border-radius:19px;line-height:1.5}
-    dialog h2{font-size:16px}
-    #close,#reset{display:inline-flex;width:48%;height:44px}
-  }
+[hidden],.touchHelp{display:none!important}
+@media(pointer:coarse){.keys{display:none}.touchHelp{display:block!important}}
+@media(max-height:460px){
+  dialog{padding:13px 18px;width:min(560px,94vw);font-size:13px}
+  .options{grid-template-columns:repeat(3,1fr)}
+  #hint{bottom:calc(8px + env(safe-area-inset-bottom))}
 }
 </style></head>
 <body>
-<canvas id="world" aria-label="海辺の砂丘を走るコーギー"></canvas>
+<canvas id="world" aria-label="海辺の砂丘を走るコーギー" aria-describedby="hint" aria-keyshortcuts="H" tabindex="0"></canvas>
 <main id="ui">
-<div id="rotate">横向きにすると広く遊べます</div>
-<header>
-<div id="logo">CORGI COAST<small>コーギーと砂丘</small></div>
-<div class="bar">
-
-<button class="circle" id="tour" aria-pressed="false" aria-label="おまかせ走行" title="おまかせ走行 (P)"><svg viewBox="0 0 24 24"><path d="M6 4v16l14-8Z" fill="currentColor"/></svg></button>
-<button class="circle" id="camera" title="視点切替 (C)" aria-label="視点切替"><svg viewBox="0 0 24 24"><path d="M3 6h4l2-3h6l2 3h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7Z"/><circle cx="12" cy="13" r="4"/></svg></button>
-<button class="circle" id="sound" title="呼吸、足音、波と風の音" aria-label="呼吸、足音、波と風の音" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9v6h4l5 4V5L7 9Zm13-1q4 4 0 8m3-11q7 7 0 14"/><path class="mute" d="M3 3l18 18"/></svg></button>
-<button class="circle" id="full" hidden aria-pressed="false" aria-label="全画面" title="全画面"><svg viewBox="0 0 24 24"><path class="enter" d="M3 9V4h5m8 0h5v5m0 6v5h-5m-8 0H3v-5"/><path class="leave" d="M8 4v5H3m18 0h-5V4m0 16v-5h5M3 15h5v5"/></svg></button>
-<button class="circle" id="help" aria-label="遊び方" title="遊び方"><svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6.4 3.2Q12 13 12 15m0 4v.5" stroke-width="2.6"/></svg></button>
-</div></header>
-
-<div id="notice" role="status" style="opacity:0"></div>
-<footer>
-<div class="bar" id="touch"><button class="circle" id="left" aria-label="左に曲がる"><svg viewBox="0 0 24 24"><path d="M15 5 8 12l7 7"/></svg></button><button class="circle" id="right" aria-label="右に曲がる"><svg viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></svg></button></div>
-<div id="pace"><span>↑ 加速　↓ 停止<br>← → 曲がる</span><i aria-hidden="true"></i></div>
-<div id="guide"><i>←</i><i>→</i> 曲がる　 <i>Space</i> スライド　 <i>C</i> 視点</div>
-<div class="bar"><button class="pill" id="brake">スライド</button><button class="pill" id="ride">走り出す</button></div>
-</footer></main>
-<dialog id="panel"><h2>遊び方</h2>
-<div class="touchHelp">
-<p>指を上に滑らせると加速し、下に滑らせると減速して止まります。左右で曲がり、指を離すとその速さで直進します。</p>
-<p>「スライド」を長押しすると砂の上を滑れます。画面をタップすると操作ボタンの表示を切り替えられます。</p>
-<p id="standaloneHint" hidden>Safariの共有から「ホーム画面に追加」を選び、「Webアプリとして開く」をオンにして起動すると、横向きで画面を広く使えます。</p>
+<div id="hint">
+<div class="touchHelp">上下で速度調整　左右で方向転換　長押しで設定</div>
+<div class="keys">↑ 走る　← → 方向転換　Enter 停止・再開　H 設定</div>
 </div>
-<p class="keys">斜面を横切ると、足元の砂と一緒に谷側に滑ります。山側へ少し向けると進路を保てます。スピーカーをオンにすると、犬の息づかいや足音、砂を滑る音、波と風が聞こえます。</p>
-<dl class="keys"><dt>▶ / P</dt><dd>おまかせ走行</dd><dt>W / S</dt><dd>加速 / 減速</dd><dt>← → / A D</dt><dd>曲がる</dd><dt>Space</dt><dd>スライド</dd><dt>Enter</dt><dd>走る / 止まる</dd><dt>C / ドラッグ</dt><dd>視点切替 / 見回す</dd><dt>H / R</dt><dd>表示切替 / 最初から</dd></dl>
-<button class="pill" id="close">戻る</button><button id="reset">最初から</button>
+<div id="notice" role="status"></div>
+</main>
+<dialog id="panel" aria-labelledby="panelTitle"><h2 id="panelTitle">操作と設定</h2>
+<p class="touchHelp">上に滑らせて加速、下に滑らせて減速・停止。左右に動かすと、走行中は曲がり、停止中はその場で向きを変えます。指を離すと速度を保って直進します。走行中にもう一本の指を添えると砂を滑ります。</p>
+<p class="keys">上下にドラッグして速度調整、左右で旋回。停止中もその場で向きを変えられます。Shift＋ドラッグで見回します。</p>
+<p class="keys">W / S　加速・減速　　A / D　旋回<br>Enter　停止・再開　　Space　滑る<br>C　視点　　P　おまかせ　　R　最初から</p>
+<div class="options">
+<button id="sound" aria-pressed="false">音　オフ</button>
+<button id="camera">視点切替</button>
+<button id="full" hidden>全画面</button>
+<button id="tour" aria-pressed="false">おまかせ走行</button>
+<button id="reset">最初から</button>
+<button id="close" autofocus>戻る</button>
+</div>
+<p id="standaloneHint" hidden>Safariの共有から「ホーム画面に追加」を選び、「Webアプリとして開く」をオンにすると、横向きで画面を広く使えます。</p>
 </dialog>
 <div id="status">砂丘を準備中…</div>
 <script>
@@ -340,10 +265,12 @@ function dryOff(d){
 }
 function autoOff(){
   autoRide=false;autoKeys=[];$('tour').setAttribute('aria-pressed',false);
+  $('tour').textContent='おまかせ走行';
 }
 function tour(){
   if(autoRide){autoOff();run(false);return}
   reset();run(true);autoRide=true;$('tour').setAttribute('aria-pressed',true);
+  $('tour').textContent='おまかせを終了';
   say('おまかせ走行');
 }
 function autoDrive(){
@@ -364,14 +291,9 @@ function autoDrive(){
   return steer;
 }
 const topPace=4.72,cruisePace=3.01;
-function setPace(pace){
-  sim.pace=pace;
-  $('pace').style.setProperty('--speed',pace/topPace);
-  $('pace').toggleAttribute('data-running',pace>0);
-}
 function reset(){
   autoOff();keys.clear();drag=null;
-  sim={pace:0,touchSteer:0,stop:null,edgeTurn:0,terrainPitch:0,terrainRoll:0,gallop:1,cadence:1.45,launch:0,compression:0,airflow:0,heave:0,accel:0,flick:0,haunch:0,hemL:0,hemR:0,x:startX,z:startZ,y:terrain(startX,startZ),vx:0,vz:0,speed:0,yaw:heading,surf:0,grade:0,turn:0,
+  sim={pace:0,touchSteer:0,touchSlide:false,swivel:0,pivot:null,stop:null,edgeTurn:0,terrainPitch:0,terrainRoll:0,gallop:1,cadence:1.45,launch:0,compression:0,airflow:0,heave:0,accel:0,flick:0,haunch:0,hemL:0,hemR:0,x:startX,z:startZ,y:terrain(startX,startZ),vx:0,vz:0,speed:0,yaw:heading,surf:0,grade:0,turn:0,
     curve:0,chestShift:0,hipShift:0,foreShift:0,crouch:0,
     bankSide:0,stance:0,lead:0,climb:0,descent:0,crossing:0,drift:0,loss:0,scramble:0,slipAge:2,looseRun:0,
     push:0,loin:0,ribs:0,dip:0,impact:0,baseR:0,baseL:0,foldR:0,foldL:0,
@@ -386,15 +308,14 @@ function reset(){
   feet=Array.from({length:4},(_,i)=>({front:i<2,side:i%2?1:-1,down:false,flex:0,load:0,x:0,z:0,y:0,sink:0,age:0,scrape:0,toes:true}));
   steps=0;clock=0;
   feet.forEach(stride);
-  setPace(0);
-  $('ride').textContent='走り出す';
   $('notice').style.opacity=0;
 }
 function run(on){
   const d=sim;
   if(on===d.go)return;
   d.go=on;
-  setPace(on?cruisePace:0);
+  d.pace=on?cruisePace:0;
+  d.pivot=null;d.swivel=0;
   if(on){
     d.stop=null;d.gallop=1;d.phase=.48;d.launch=1;
     for(const f of feet){
@@ -412,7 +333,6 @@ function run(on){
       f.rejoin=0;
     }
   }
-  $('ride').textContent=on?'止まる':'走り出す';
 }
 // Measure the stance in horizontal metres. The downhill lane must extend
 // beyond the shoulder / hip even on a steep face. Leave room for the
@@ -423,20 +343,23 @@ function lane(f){
   return mix(.057*cos(d.terrainRoll),.094+.014*d.crossing,brace)
     -.009*max(0,-side)*d.stance;
 }
-function stepTarget(f,forward,spread){
-  const a=sim.yaw,c=cos(a),s=sin(a);
+function stepTarget(f,forward,spread,a=sim.yaw){
+  const c=cos(a),s=sin(a);
   const z=((f.front?.169:-.232)+forward)*cos(sim.terrainPitch);
   const x=f.side*(lane(f)+spread*.84*cos(sim.terrainRoll))+.32*sim.flick*z;
   return [s*z+c*x,c*z-s*x];
 }
 function imprint(f,wet,force,toes){
   const s=sin(sim.yaw),c=cos(sim.yaw),x=f.x,z=f.z;
+  // Short turning steps repeatedly press the same patch of sand.
+  if(sim.pivot)force*=.34;
   press(x,z,.029,force*(wet>.5?.55:.84),wet>.5,sim.slide,f.side,!!sim.stop);
   if(toes)for(const j of [-1.5,-.5,.5,1.5]){
     const toe=.064-.012*abs(j);
     press(x+s*toe+c*j*.024,z+c*toe-s*j*.024,.014,force*1.13,wet>.5,sim.slide,f.side,!!sim.stop);
   }
 }
+function pawLift(f){return .027+(f.front?.055:.062)*sim.gallop}
 function touch(f,down,flex,effort,skid,forwardSpray){
   const d=sim,wet=moisture(f.x,f.z),y=terrain(f.x,f.z);
   const distance=hypot(f.x-f.prevX,f.z-f.prevZ);
@@ -444,7 +367,7 @@ function touch(f,down,flex,effort,skid,forwardSpray){
     // Heel first, then transfer pressure through the pad into the toes.
     f.age=0;f.scrape=0;f.toes=false;
     imprint(f,wet,32*effort,false);
-    kick(f.x,y,f.z,(f.front?12:7)*effort,wet,forwardSpray,f.side);
+    kick(f.x,y,f.z,(f.front?12:7)*effort*(d.pivot?.23:1),wet,forwardSpray,f.side);
     if(wet>.75)displaceWater(f.x,f.z,effort);
     score?.step(d,f,wet,padDepth(f.x,f.z),effort);steps++;
     d.bounceRate=(d.bounceRate||0)-.095*effort;
@@ -483,7 +406,7 @@ function touch(f,down,flex,effort,skid,forwardSpray){
   f.flex=flex;
   const sink=clamp(y-ground(f.x,f.z),-.006,.034);
   f.sink=mix(f.sink,down?sink*.61:0,dt*(down?46:34));
-  f.raise=flex*(.027+(f.front?.055:.062)*sim.gallop);
+  f.raise=flex*pawLift(f);
   f.y=y+.023-f.sink+f.raise;
 }
 function brace(f,i){
@@ -504,12 +427,73 @@ function brace(f,i){
   const effort=(f.front?1.04:.83)*b.strength*(.32+.68*drag);
   touch(f,t>=1||q<=hold,clamp(lift),effort,drag*b.strength,true);
 }
+// A sideways flick can begin and end between two animation frames. Keep
+// a short angular request, consume it once, then turn at the held rate.
+function turnOnSpot(d,stick){
+  const queued=d.swivel;
+  if(!d.pivot&&(stick||queued)){
+    d.pivot={pair:(stick||queued)>0?1:0,time:0,duration:0};
+  }
+  if(!d.pivot)return;
+  let angle=d.turn*dt;
+  if(queued){
+    const request=clamp(queued,-2.1*dt,2.1*dt);
+    if(angle*queued<0||abs(request)>abs(angle))angle=request;
+    d.swivel=abs(angle)>=abs(queued)?0:queued-angle;
+  }
+  d.yaw+=angle;
+}
+// Swing only one diagonal at a time. Plant in world space and anticipate
+// the next support interval, so the legs never wind up around the body.
+function pivotSteps(d){
+  const p=d.pivot;
+  const diagonal=i=>i===0||i===3?0:1;
+  const moving=abs(d.turn)>.025||!!d.swivel;
+  if(!p.duration){
+    const errors=[0,0];
+    for(let i=0;i<4;i++){
+      const f=feet[i],[x,z]=stepTarget(f,0,0);
+      const pair=diagonal(i);
+      errors[pair]=max(errors[pair],hypot(f.x-d.x-x,f.z-d.z-z));
+    }
+    const limit=moving?.026:.013;
+    if(errors[p.pair]<limit)p.pair=1-p.pair;
+    if(errors[p.pair]<limit){
+      if(!moving)d.pivot=null;
+      feet.forEach(stride);
+      return;
+    }
+    p.time=0;
+    p.duration=mix(.185,.134,smooth(.25,1.9,abs(d.turn)));
+    for(const f of feet){f.startX=f.x-d.x;f.startZ=f.z-d.z}
+  }
+  p.time+=dt;
+  const t=clamp(p.time/p.duration);
+  const lead=clamp(.067*d.turn,-.13,.13);
+  for(let i=0;i<4;i++){
+    const f=feet[i];
+    f.approach=0;
+    f.prevX=f.x;f.prevZ=f.z;
+    if(diagonal(i)!==p.pair){
+      touch(f,true,0,.32,0,false);
+      continue;
+    }
+    const [x,z]=stepTarget(f,0,0,d.yaw+lead);
+    const span=hypot(x-f.startX,z-f.startZ);
+    f.x=d.x+mix(f.startX,x,ease(t));
+    f.z=d.z+mix(f.startZ,z,ease(t));
+    const lift=(.010+.020*smooth(.015,.088,span))*sin(PI*t);
+    touch(f,t===1,t===1?0:lift/pawLift(f),.21+.12*smooth(.02,.09,span),0,false);
+  }
+  if(t===1){p.duration=0;p.pair=1-p.pair}
+}
 function stride(f,i){
   const d=sim;
   f.prevX=f.x;f.prevZ=f.z;
   f.approach=0;
   if(!d.go){
     if(d.stop){brace(f,i);return}
+    if(f.down&&!f.toes){touch(f,true,0,.24,0,false);return}
     if(!f.down){
       const [x,z]=stepTarget(f,0,0);
       f.x=d.x+x;f.z=d.z+z;f.down=true;f.flex=0;
@@ -698,13 +682,16 @@ function physics(){
   if(clock>noticeUntil)$('notice').style.opacity=0;
   const wet=moisture(d.x,d.z),key=k=>keys.has(k)||autoKeys.includes(k)?1:0;
   const stick=autoRide?steering:clamp(d.touchSteer+key('ArrowLeft')+key('KeyA')-key('ArrowRight')-key('KeyD'),-1,1);
-  const slide=d.go?key('Space'):0,boost=key('KeyW')||key('ArrowUp'),slow=key('KeyS')||key('ArrowDown');
+  const slide=Number(d.go&&(d.touchSlide||key('Space')));
+  const boost=key('KeyW')||key('ArrowUp'),slow=key('KeyS')||key('ArrowDown');
   const pace=d.go?(slow?.78:boost?topPace:d.pace):0;
   const brake=slow||(d.go&&pace<=1.05);
   const speed0=d.speed,oldX=d.vx,oldZ=d.vz;
-  spring('turn',stick*(1.78+.62*slide),15);
+  if(d.go)spring('turn',stick*(1.78+.62*slide),15);
+  else spring('turn',stick*1.94,37,.92);
   const yawBefore=d.yaw;
   if(d.go)d.yaw+=d.turn*dt;
+  else if(!d.stop)turnOnSpot(d,stick);
   // Let the haunches swing out even during a straight braking slide.
   if(slide&&!d.braking){d.driftDir=stick||Math.sign(sin(clock*2.1))||1;d.driftTime=0}
   d.braking=slide;
@@ -783,7 +770,8 @@ function physics(){
   }
   const wave=TAU*d.phase;
 
-  feet.forEach(stride);
+  if(d.pivot)pivotSteps(d);
+  else feet.forEach(stride);
   balanceBody(d);
   // Positive impulse travels from the toe through the loin. The rib cage
   // receives it after the pelvis and also takes the negative forefoot load.
@@ -1029,6 +1017,16 @@ fn atmosphere(d:vec3f)->vec3f{
   var c=mix(vec3f(.803,.835,.858),vec3f(.176,.406,.635)*(.82+.16*rayleigh),1.-exp(-h*5.6));
   return c+vec3f(1.,.768,.521)*(.113*mie+.55*pow(g,96.)+3.8*pow(g,1660.));
 }
+// Resolve the offshore waves at an angular scale as the individual
+// wave normals drop below a pixel. Share the horizon with the sky pass.
+fn offshoreLight(r:vec3f,haze:vec3f)->vec3f{
+  let q=vec2f(atan2(r.x,r.z),r.y)*vec2f(1.27324,3.71);
+  let surf=textureSampleLevel(grainMap,repeatLinear,q+vec2f(0.,.025*view.time),1.3);
+  let sparkle=smoothstep(.685,.975,.51*surf.r+.49*surf.b+.22*sin(110.*q.y+93.*q.x)*surf.b)*pow(sat(dot(normalize(r.xz),normalize(sun.xz))),14.);
+  let chop=textureSampleLevel(grainMap,repeatLinear,1.9*q-vec2f(.012,.029)*view.time,1.).b;
+  let swell=vec3f(.16,.322,.46)*(.15+.96*surf.r+.68*chop)+vec3f(.94,.91,.84)*sparkle;
+  return mix(swell,haze,.15+.24*(1.-smoothstep(.0,.074,-r.y)));
+}
 fn hash(p:vec2f)->f32{
   var t=fract(p.xyx*vec3f(.1031,.1030,.0973));t+=vec3f(dot(t,t.yzx+vec3f(33.33)));
   return fract((t.x+t.y)*t.z);
@@ -1051,12 +1049,19 @@ fn project(p:vec3f)->vec4f{
 fn shade(p:vec3f)->f32{
   var q=shadeCoord(p)*.5+vec3f(.5);
   if(max(abs(q.x-.5),abs(q.y-.5))>.495||q.z>1.){return 1.;}
+  // Fractional texel weights keep the shadow on the sand continuous
+  // while feet move through the light. Nine taps as in the coat pass.
+  let texel=q.xy*1024.;
+  let u=fract(texel);
+  let left=.5*(1.-u)*(1.-u);
+  let right=.5*u*u;
+  let w=array<vec2f,3>(left,1.-left-right,right);
   var sum=0.;
-  for(var i=-1;i<=1;i++){for(var j=-1;j<=1;j++){
-    var d=textureLoad(sunDepth,vec2i((q.xy+vec2f(vec2i(i,j))*.00116)*1024.),0);
-    sum+=smoothstep(-.0017,.0017,d-q.z+.0012);
-  }
-  }return sum/9.;
+  for(var i=0;i<3;i++){for(var j=0;j<3;j++){
+    let d=textureLoad(sunDepth,vec2i(texel)+vec2i(i-1,j-1),0);
+    sum+=w[i].x*w[j].y*smoothstep(-.0017,.0017,d-q.z+.0012);
+  }}
+  return sum;
 }
 ${coastHeight}
 fn mark(p:vec2f)->f32{
@@ -1095,65 +1100,66 @@ const opticsCode=shared+`
 @group(0) @binding(9) var ranges:texture_depth_2d;
 @group(0) @binding(10) var linearClamp:sampler;
 const luma=vec3f(.2126,.7152,.0722);
-fn ridgeBand(y:f32,taps:vec4f)->f32{
-  let curve=y-.5*(taps.xz+taps.yw);
-  let slope=abs(taps.xz-taps.yw);
-  let bias=.70*(slope.y-slope.x)/(.025+.06*y+slope.x+slope.y);
-  return (.5*(curve.x+curve.y)+.5*bias*(curve.x-curve.y))/(.035+y);
-}
-fn lum4(a:vec4f,b:vec4f,c:vec4f,d:vec4f)->vec4f{
-  return vec4f(dot(luma,a.rgb),dot(luma,b.rgb),dot(luma,c.rgb),dot(luma,d.rgb));
-}
-fn largest(v:vec4f)->f32{return max(max(v.x,v.y),max(v.z,v.w));}
-fn midBand(y:f32,taps:vec4f,peak:f32,animal:bool)->f32{
-  let range=largest(abs(taps-y));
-  let safe=1.-smoothstep(.30,.85,range/(.055+y));
-  let band=select(ridgeBand(y,taps),.285*(y-.25*dot(taps,vec4f(1.)))/(.035+y),animal);
-  return clamp(band,-.16,.16)*safe*(1.-smoothstep(.76,.96,peak));
+// T-0099 corgi calibration. Per-material RGB shifts and two contrast
+// gains fitted to blocks from matched photographic targets (fit-corgi.py).
+// No previous frame, texture from a photograph or inference at runtime.
+struct Look {lift:vec3f, bands:vec2f}
+fn profile(a:f32,y:f32)->Look{
+  // BEGIN fitted looks
+  let coatTilt=vec3f(0.02284,0.04429,0.02516);
+  let coat=Look(vec3f(-0.02280,0.00188,0.02475),vec2f(0.02250,0.72000));
+  let seaTilt=vec3f(0.12549,0.17125,0.15508);
+  let sea=Look(vec3f(0.01926,0.01133,0.04548),vec2f(-0.12192,0.53819));
+  let air=Look(vec3f(-0.13759,-0.07827,0.00754),vec2f(0.04186,0.45059));
+  let dry=Look(vec3f(-0.05777,-0.04898,-0.02647),vec2f(0.42000,0.58032));
+  let film=Look(vec3f(-0.01829,0.00943,0.02942),vec2f(0.38031,0.26534));
+  let offshoreTilt=vec3f(0.18313,0.25098,0.24056);
+  let offshore=Look(vec3f(0.07404,0.05822,0.05447),vec2f(-0.39000,0.72000));
+  // END fitted looks
+  let shade=.50-y;
+  if(a>0.){return Look(coat.lift+shade*coatTilt,coat.bands);}
+  if(a== -3.){return air;}
+  if(a== -2.){
+    let high=smoothstep(1.55,7.,view.eye.y);
+    let tint=mix(sea.lift+shade*seaTilt,offshore.lift+shade*offshoreTilt,high);
+    return Look(tint,mix(sea.bands,offshore.bands,high));
+  }
+  let wet=smoothstep(.10,.96,(-a-1.)*2.5);
+  return Look(mix(dry.lift,film.lift,wet),mix(dry.bands,film.bands,wet));
 }
 fn readPlate(p:vec2i)->vec4f{return textureLoad(plate,p,0);}
 fn rawZ(p:vec2i)->f32{return textureLoad(ranges,p,0);}
-fn samePlane(p:vec2i,x:vec2i,y:vec2i)->f32{
-  // Use relative inverse-depth discontinuities. A grazing sandy slope
-  // allows more variation than a paw in front of the distant surf.
-  let z=rawZ(p);
-  let dz=abs(vec4f(rawZ(p-x),rawZ(p-y),rawZ(p+x),rawZ(p+y))-z);
-  return 1.-smoothstep(.018,.089,largest(dz)/max(.00012,1.000095-z));
-}
-fn gainAt(p:vec2i,src:vec4f,mode:u32)->f32{
-  let dog=src.a>.999;
-  if((!dog && src.a>=0.) || (mode&select(2u,1u,dog))==0u){return 1.;}
-  let x=vec2i(1,0);let y=vec2i(0,1);
+fn largest(v:vec4f)->f32{return max(max(v.x,v.y),max(v.z,v.w));}
+// Return the surrounding brightness and how safely it can be used.
+// Reject silhouette crossings, surface changes and large depth jumps.
+fn neighbourhood(p:vec2i,x:vec2i,y:vec2i,center:vec4f,z:f32)->vec2f{
   let a=readPlate(p-x);let b=readPlate(p-y);
   let c=readPlate(p+x);let d=readPlate(p+y);
-  let kind=round(src.a);
-  let tolerance=select(.19,.0009,dog);
-  if(largest(abs(vec4f(a.a,b.a,c.a,d.a)-src.a))>tolerance){return 1.;}
-  let mean=dot(luma,src.rgb);
-  let taps=lum4(a,b,c,d);
-  let peak=max(src.r,max(src.g,src.b));
-  let continuity=samePlane(p,x,y);
-  let mid=midBand(mean,taps,peak,dog);
-  if(dog){return 1.+continuity*mid;}
-  let dx=x+y;let dy=x-y;
-  let e=readPlate(p-dx);let f=readPlate(p-dy);
-  let g=readPlate(p+dx);let h=readPlate(p+dy);
-  if(largest(abs(vec4f(e.a,f.a,g.a,h.a)-src.a))>tolerance){return 1.;}
-  let contrast=largest(abs(taps-mean));
-  let confidence=continuity*samePlane(p,dx,dy)*smoothstep(.008,.025,contrast)*
-    (1.-smoothstep(.60,.95,mean));
-  if(kind== -2.||kind== -3.){
-    // No micro band on glints, foam or sky. Exclude very bright neighbours.
-    return 1.+.72*confidence*mid*(1.-smoothstep(.42,.84,largest(taps)));
-  }
-  let micro=ridgeBand(mean,lum4(e,f,g,h));
-  let local=mix(2.55,.64,smoothstep(.052,.22,contrast));
-  let k=select(vec2f(1.30,.20),vec2f(1.90,.40),kind== -5.);
-  let gain=dot(k,vec2f(local*mid,clamp(local*micro,-.044,.044)));
-  let wet=select(0.,sat((-1.-src.a)*2.5),kind== -1.);
-  let distance=.0195/max(.000095,1.000095-rawZ(p));
-  let strength=.68*(1.-.65*wet)*(1.-smoothstep(8.,42.,distance));
-  return 1.+strength*confidence*clamp(gain,-.14,.14);
+  let tolerance=select(.195,.0009,center.a>0.);
+  if(largest(abs(vec4f(a.a,b.a,c.a,d.a)-center.a))>tolerance){return vec2f(0.);}
+  let dz=abs(vec4f(rawZ(p-x),rawZ(p-y),rawZ(p+x),rawZ(p+y))-z);
+  let grad=largest(dz)/max(.00012,1.000095-z);
+  let lum=sqrt(max(vec4f(0.),vec4f(dot(luma,a.rgb),dot(luma,b.rgb),dot(luma,c.rgb),dot(luma,d.rgb))));
+  let contrast=largest(abs(lum-sqrt(dot(luma,center.rgb))));
+  let safe=(1.-smoothstep(.045,.165,grad))*(1.-smoothstep(.19,.45,contrast));
+  return vec2f(.25*dot(lum,vec4f(1.)),safe);
+}
+fn adjust(p:vec2i,src:vec4f,c:vec3f,mode:u32)->vec3f{
+  let dog=src.a>.999;
+  if((!dog&&src.a>=0.)||src.a< -3.||(mode&select(2u,1u,dog))==0u){return c;}
+  let y=sat(dot(luma,c));
+  let look=profile(src.a,y);
+  let envelope=4.*y*(1.-y);
+  let tinted=c+envelope*look.lift;
+  if(any(p<vec2i(3))||any(p+3>=vec2i(view.viewport))){return tinted;}
+  let z=rawZ(p);
+  let centre=sqrt(dot(luma,src.rgb));
+  let near=neighbourhood(p,vec2i(1,0),vec2i(0,1),src,z);
+  let broad=neighbourhood(p,vec2i(3,2),vec2i(-2,3),src,z);
+  let bands=vec2f(centre-near.x,(near.x-broad.x)*broad.y);
+  let high=1.-smoothstep(.75,1.04,centre);
+  let detail=clamp(dot(look.bands,bands),-.094,.094)*near.y*high;
+  return tinted+vec3f(detail);
 }
 @vertex fn opticsVS(@builtin(vertex_index) i:u32)->@builtin(position) vec4f{
   return vec4f(vec2f(vec2u((i<<1u)&2u,i&2u))*2.-1.,0.,1.);
@@ -1167,9 +1173,6 @@ fn samplePlate(uv:vec2f)->vec3f{
   let core=readPlate(p);
   let mode=u32(view.optics);
   var rgb=core.rgb;
-  if(all(p>vec2i(0))&&all(p+1<vec2i(view.viewport))){
-    rgb*=gainAt(p,core,mode);
-  }
   if((mode&4u)!=0u){
     let uv=coord.xy/view.viewport;
     let slope=(uv*2.-1.)*view.lens;
@@ -1185,7 +1188,8 @@ fn samplePlate(uv:vec2f)->vec3f{
     }
     rgb*=mix(1.,cos2*cos2,.18);
   }
-  return vec4f(finish(sqrt(max(rgb,vec3f(0.)))),1.);
+  let printColor=finish(sqrt(max(rgb,vec3f(0.))));
+  return vec4f(adjust(p,core,printColor,mode),1.);
 }`;
 const coatFlow=`
 var<private> center: vec3f;
@@ -1209,8 +1213,8 @@ fn groom(n:vec3f, t:f32, seed:f32)->vec3f{
   var side=normalize(cross(up,f));
   var loft=grain.w;
   var density=follicles.x;
-  var guard=smoothstep(.933,.999,seed)*smoothstep(.006,.018,pigment.w);
-  let shortCoat=1.-smoothstep(.04,.11,loft);
+  var guard=smoothstep(.88,.999,seed)*smoothstep(.006,.018,pigment.w);
+  let shortCoat=1.-smoothstep(.0035,.011,pigment.w)*smoothstep(.04,.11,loft);
   bundle=mix(vec3f(density,follicles.z,guard),vec3f(.5,0.,0.),shortCoat*.66);
   // Neighbouring follicles share a tuft. Phase and colour stay attached
   // to the mesh even as the body rolls over the bank.
@@ -1223,20 +1227,20 @@ fn groom(n:vec3f, t:f32, seed:f32)->vec3f{
   var gust=side*(sway.x*.82)+up*(.44*wave+.33*sway.y)-f*.24*run;
   var curl=cross(n,grain.xyz);
   var flexibility=smoothstep(.003,.023,pigment.w);
-  var comb=grain.xyz+curl*(.225*tuft+.19*(seed-.5)+.68*follicles.y*(1.36-.63*t)
-      +.23*follicles.z+.44*guard*tuft)
+  var comb=grain.xyz+curl*(.15*tuft+.33*(seed-.5)+.45*follicles.y*(1.22-.36*t)
+      +.17*follicles.z+.20*guard*tuft)
     +flexibility*(lay*.48+gust*t*(.49+.53*loft));
   comb-=n*dot(n,comb);
   // Differentiate the actual bent strand including the change of its
   // comb direction with height. Both the shells and ribbons sample T.
-  var dc=gust*flexibility*(.49+.53*loft)-.2835*follicles.y*curl;
+  var dc=gust*flexibility*(.49+.53*loft)-.162*follicles.y*curl;
   dc-=n*dot(n,dc);
   var inv=inverseSqrt(.37+dot(comb,comb)*.53);
   comb*=inv;
   dc=inv*(dc-.53*comb*dot(comb,dc));
-  var len=pigment.w*(1.-.24*shortCoat)*(.61+.54*seed+.29*guard)*(.68+.51*density+.19*tuft+.089*wave);
-  var rise=.6+.63*loft+.17*wave+.32*guard+.22*(density-.5);
-  var droop=.33+.21*loft;
+  var len=pigment.w*(1.-.24*shortCoat)*(.86+.37*seed+.14*guard)*(.89+.26*density+.123*tuft+.071*wave);
+  var rise=.67+.67*loft+.125*wave+.17*guard+.15*(density-.5);
+  var droop=.37+.26*loft;
   var bend=comb*(.63+.71*t)+dc*t*(.63+.355*t)+side*((seed-.5)*.32)*t;
   // A clamped cubic keeps the root fixed and lets the mid-length flex.
   // Evaluate the derivative for the highlight on the bent tip as well.
@@ -1252,11 +1256,11 @@ const coatLight=`
 fn fibre(base:vec3f, height:f32)->vec3f{
   var ridge=bundle.x; var guard=bundle.z;
   var tip=smoothstep(.29,1.,height);
-  var keratin=mix(base,vec3f(1.,.91,.73),tip*(.14+.13*guard));
+  var keratin=mix(base,vec3f(1.,.91,.73),tip*(.105+.075*guard));
   // Neighbouring locks mask the sky in a parting. Tips see the open sky.
   let parted=smoothstep(.14,.89,ridge);
-  var under=mix(.61+.24*parted,1.10,smoothstep(.02,.92,height));
-  return keratin*under*(.926+.135*ridge+.063*bundle.y);
+  var under=mix(.63+.208*parted,1.042,smoothstep(.04,.94,height));
+  return keratin*under*(.942+.093*ridge+.055*bundle.y);
 }
 fn kajiyaKay(T:vec3f, L:vec3f, V:vec3f, gloss:f32)->vec2f{
   var ci=clamp(dot(T,-L),-1.,1.); var co=clamp(dot(T,V),-1.,1.);
@@ -1267,7 +1271,7 @@ fn hairLight(n:vec3f, v:vec3f, tangent:vec3f, base:vec3f, height:f32, visibility
   var T=normalize(tangent);
   var pigment=fibre(base,height);
   var guard=bundle.z;
-  var width=mix(39.,89.,sat(.68*height+.34*guard+.12*bundle.y));
+  var width=mix(23.,54.,sat(.68*height+.34*guard+.12*bundle.y));
   var kk=kajiyaKay(T,sun,v,width);
   var sideLight=smoothstep(-.49,.82,dot(n,sun));
   var exposure=visibility*sideLight;
@@ -1279,16 +1283,16 @@ fn hairLight(n:vec3f, v:vec3f, tangent:vec3f, base:vec3f, height:f32, visibility
   var bounce=sat(.47-.53*n.y)*(.57+.43*kk.x);
   var ambient=vec3f(.647,.611,.614)*(.97+.12*n.y)+vec3f(.137,.098,.055)*bounce;
   var reflection=vec3f(1.,.913,.773)*kk.y*exposure*
-    (.103+.151*height+.09*guard)*(.77+.49*fres);
+    (.089+.096*height+.058*guard)*(.79+.41*fres);
   // Approximate forward scatter in the wispy outer layer separately
   // from the Kajiya-Kay reflection. This is not a full fibre path tracer.
   var through=pow(sat(.47-.53*dot(v,sun)),2.);
   var scatter=rim*rim*(.11+.93*through)*(.18+.82*kk.x)*
     (.28+.72*height)*(.43+.57*exposure)*(.71+.39*bundle.x+.6*guard);
   var tint=mix(pigment,vec3f(1.,.775,.494),.48);
-  let shadeInLock=mix(.88,1.04,smoothstep(.08,.85,bundle.x));
+  let shadeInLock=mix(.925,1.02,smoothstep(.08,.85,bundle.x));
   let fill=mix(shadeInLock,1.,smoothstep(.12,.91,height));
-  return pigment*(ambient*fill+direct)+reflection+tint*scatter*(.71+.86*height);
+  return pigment*(ambient*fill+direct)+reflection+tint*scatter*(.62+.56*height);
 }`;
 const materials={
   sky:`
@@ -1314,11 +1318,11 @@ var<private> uv: vec2f;
   uv=data.uv;
   var r=normalize(view.basis*vec3f(uv*view.lens,1.));
   var sky=atmosphere(r);
-  var cp=r.xz/(max(.01,r.y)+.055)*.33+vec2f(.0028*view.time,1.45);
+  var cp=r.xz/(max(.01,r.y)+.11)*.42+vec2f(.0028*view.time,1.45);
   var light=field(cp+vec2f(-.012,-.009));
   var cloud=.60*field(cp)+.27*field(cp*2.18)+.13*field(cp*4.4);
   var wisps=mix(vec3f(1.08,1.015,.92),vec3f(.62,.688,.765),smoothstep(.42,.82,light));
-  let cloudCover=smoothstep(.52,.66,cloud)*smoothstep(.003,.066,r.y);
+  let cloudCover=smoothstep(.516,.645,cloud)*smoothstep(.003,.066,r.y);
   sky=mix(sky,wisps,cloudCover);
   // Thin sunlit edges share the forward scattering of the adjacent air.
   if(u32(view.optics)!=0u){
@@ -1342,9 +1346,9 @@ var<private> uv: vec2f;
   }
   // Continue the far sea in the sky pass when the camera is above a dune.
   var oceanDistance=max(.05,view.eye.y)/max(.0001,-r.y);
-  var haze=mix(mist,.66*mist+.34*sky,smoothstep(126.,600.,oceanDistance));
-  sky=mix(sky,haze,1.-smoothstep(-.002,.0006,r.y));
-  return vec4f(linearColor(sky),-3.);
+  var haze=mix(mist,.78*mist+.22*sky,smoothstep(126.,600.,oceanDistance));
+  sky=mix(sky,offshoreLight(r,haze),1.-smoothstep(-.002,.0006,r.y));
+  return vec4f(linearColor(sky),select(-3.,-2.,r.y<0.));
 }`,
   land:`
 struct Output {
@@ -1422,7 +1426,7 @@ var<private> dune: vec3f;
   var phase=dot(p,vec2f(40.,13.5))+6.1*mottling.r+2.4*sin(2.*p.y+3.*p.x)+1.87*coarse.r+4.21*field(p*.083+1.7);
   var ripple=(cos(phase)+.52*cos(2.*phase+.91))*(.42+1.13*coarse.r);
   ripple*=smoothstep(.36,.72,mottling.r)*(1.-wet)*(1.-disturbed)*(1.-smoothstep(.75,3.4,fwidth(phase)));
-  var granular=(grit.ba-.5)*.44+(coarse.ba-.5)*.158;
+  var granular=(grit.ba-.5)*.53+(coarse.ba-.5)*.216;
   granular+=vec2f(grit.r-.54,coarse.r-.48)*.224;
   var compact=sat(-center*84.);
   var rim=sat(center*155.);
@@ -1453,10 +1457,12 @@ var<private> dune: vec3f;
       ao*=1.-falloff*(.52+.14*pad.w)*exp(-pad.z*27.);
     }
   }
-  var mineral=(.148*(mottling.r-.53)+.206*(grit.r-.5)+.169*(grit.b-.5)+.109*(coarse.r-.5));
+  var mineral=(.219*(mottling.r-.53)+.335*(grit.r-.5)+.262*(grit.b-.5)+.169*(coarse.r-.5));
   mineral-=.136*smoothstep(.86,.96,coarse.a)+.13*smoothstep(.85,.98,grit.a);
   var albedo=mix(vec3f(.84,.708,.57),vec3f(.616,.491,.37),wet);
-  albedo+=mineral+.027*ripple;
+  let fleck=textureSample(grainMap,repeatLinear,p*.355+.017*coarse.r);
+  // A second, larger grain scale remains legible between bright facets.
+  albedo+=mineral+.042*ripple+(.27*fleck.r+.18*fleck.b-.225)*(1.-.54*wet);
   var light=vec3f(.401,.441,.544)*(.84+.13*n.y)+vec3f(.85,.674,.483)*slopeLight*shadeMask*grainShade;
   // The inside of a print still receives diffuse bounce from the sand.
   var rough=clamp(.83-.47*wet-.21*polish+.14*rim,.11,.95);
@@ -1638,8 +1644,10 @@ fn wake(p:vec2f)->f32{
   var det=dx.x*dy.y-dx.y*dy.x;
   slope*=sign(det)/max(abs(det),.0000001);
   slope+=.165*vec2f(a.b-.5,b.b-.5)+.26*vec2f(a.r-.52,b.r-.49);
-  let deepChop=.037*vec2f(cos(3.4*p.x+.86*p.y-t*3.9),sin(2.15*p.x-1.47*p.y-t*3.15));
-  slope=(slope*(.75+.24*breakers.y)*(1.-smoothstep(7.,39.,dist))+deepChop)*
+  let deepChop=.053*vec2f(cos(3.4*p.x+.86*p.y-t*3.9+3.9*a.r),sin(2.15*p.x-1.47*p.y-t*3.15+4.6*b.r));
+  let deepRipples=textureSample(grainMap,repeatLinear,q*.063+vec2f(.004,-.018)*t);
+  slope+=.25*(deepRipples.rb-.5)*smoothstep(1.8,12.,dist);
+  slope=(slope*(.89+.29*breakers.y)*(1.-smoothstep(11.,78.,dist))+deepChop)*
     (1.02-.95*wash)+1.67*rip;
   var n=normalize(waterNormal-vec3f(slope.x,0,slope.y));
   var reflected=reflect(-v,n);
@@ -1721,12 +1729,13 @@ fn wake(p:vec2f)->f32{
   let translucence=breakers.y*breakers.z*(1.-foam);
   water=mix(water,vec3f(.21,.61,.54),translucence*.47);
   water*=1.-.28*lip*(1.-foam);
-  var white=vec3f(1.,.986,.963)*(.54+.41*crestVar+.24*froth.b+.14*lace+.16*bubbles);
+  var white=vec3f(1.,.986,.963)*(.39+.61*crestVar+.38*froth.b+.18*lace+.16*bubbles);
   white*=1.-.24*wash*(1.-smoothstep(.006,.038,depth))*(1.-.8*lace-.2*fine.b);
   water=mix(water,white*mix(1.,diffuseView(n,v,.48),.32),foam);
   water+=vec3f(1.,.948,.835)*smoothstep(.76,.97,b.b)*smoothstep(.11,.58,shine)*smoothstep(.1,1.9,deep);
   water*=mix(vec3f(.586,.658,.733),vec3f(1.),shade(pos));
-  water=mix(water,airHaze(-v),smoothstep(24.,125.,dist));
+  let distant=offshoreLight(-v,airHaze(-v));
+  water=mix(water,distant,smoothstep(38.,116.,dist));
   return vec4f(linearColor(water),-2.);
 }`,
   actor:`
@@ -1878,11 +1887,11 @@ ${coatFlow}
   pigment*=vec4f(vec3f(1.-.31*wet),1.-.39*wet);
   shell=f32(inst)/view.layers;
   var n=normalize(outward);
-  pos=center+groom(n,shell*.61,.63);
+  pos=center+groom(n,shell*.69,.58);
   color=pigment.rgb;
   st=cellUV;
   clip=select(project(pos),lightClip(pos),view.depthPass==1u);
-  return Output(shell,1.-smoothstep(.04,.11,grain.w),clip,bundle,pos,norm,color,strand,st);
+  return Output(shell,1.-smoothstep(.0035,.011,pigment.w)*smoothstep(.04,.11,grain.w),clip,bundle,pos,norm,color,strand,st);
 }
 ${coatLight}
 @fragment fn fs(data:Output)->@location(0) vec4f {
@@ -1896,20 +1905,23 @@ ${coatLight}
   let velvet=data.velvet;
   // Lean and stagger the undercoat. Smooth changes along each fibre
   // prevent rectangular patches in the cream feathers of the hind legs.
-  let comb=st.x+.11*st.y+.22*bundle.y+.075*sin(.53*st.y+.32*st.x);
+  let comb=st.x+.16*st.y+.27*bundle.y+.16*sin(.72*st.y+.39*st.x);
   var fineUV=vec2f(comb*15.,st.y*1.6+.5*sin(3.4*st.x));
   fineUV=mix(fineUV,vec2f(17.*st.x+2.1*sin(.71*st.x+.56*st.y),1.1*st.y),velvet);
   var span=max(length(dpdx(fineUV)),length(dpdy(fineUV)));
   var bristle=mix(noise(fineUV),.5,smoothstep(.64,2.1,span));
   var bunch=noise(st*vec2f(1.14,.67));
   var rim=1.-abs(dot(n,v));
-  var density=.42*bristle+.21*bunch+.37*bundle.x;
-  var cover=select(smoothstep(-.06,.085,
-      density-(.11+.57*shell+.21*rim*rim*shell)),1.,shell==0.);
-  if(cover<.16){discard;}
-  let h=mix(.73*shell,.32+.24*shell,velvet);
+  // The undercoat overlaps across partings. Only the outer shells
+  // depend strongly on tuft density. Keep intermediate coverage soft.
+  let lock=noise(vec2f(4.3*comb+.55*sin(st.y*1.8),st.y*.89));
+  let density=.48*bristle+.24*lock+.16*bunch+.12*bundle.x;
+  let loss=.655*shell+.095*rim*rim*shell;
+  let cover=select(smoothstep(-.16,.185,density+.048-loss),1.,shell==0.);
+  if(cover<.048){discard;}
+  let h=mix(.77*shell,.38+.17*shell,velvet);
   var rgb=hairLight(n,v,strand,color,h,shade(pos+.0034*n));
-  rgb*=.98+mix(.16,.049,velvet)*(bunch-.5)+mix(.079,.114,velvet)*(bristle-.5);
+  rgb*=.99+mix(.096,.049,velvet)*(bunch-.5)+.125*(bristle-.5)+.19*(lock-.5);
   let coat=fog(rgb,length(pos-view.eye));
   if(view.depthPass==2u){return vec4f(finish(coat),cover);}
   return vec4f(linearColor(coat),cover);
@@ -1945,27 +1957,40 @@ ${coatFlow}
   let wet=fiber.last.w-1.;
   pigment*=vec4f(vec3f(1.-.31*wet),1.-.39*wet);
   shell=f32(inst)/view.layers;
-  let i=vertexIndex%6;
-  var t=f32(i/2)*.5;
-  var edge=f32(i%2)*2.-1.;
-  let fine=vertexIndex>=30;
-  var uv=cellUV+f32(vertexIndex/6)*vec2f(.371,.719);
-  var rnd=hash(uv);
-  var n=normalize(outward);
-  var right=normalize(cross(n,select(vec3f(0,1,0),vec3f(1,0,0),abs(n.y)>.93)));
-  var scatter=right*(hash(uv+vec2f(.15))-.5)+cross(n,right)*(hash(uv-vec2f(.37))-.5);
-  var root=center+n*.0007+scatter*min(.016,pigment.w)*(.92-.47*t);
-  var curve=groom(n,t,select(rnd,.33+.66*rnd,fine));
-  var side=normalize(cross(strand,normalize(view.eye-root))+right*.03);
-  var width=(.00053+.00119*rnd)*(.53+.77*bundle.x)*(1.-.55*bundle.z);
-  width*=1.+.17*(1.-abs(dot(n,normalize(view.eye-root))));
-  width*=mix(.17,1.,smoothstep(.04,.11,grain.w));
-  if(fine){
-    width=width*.31+.000082;
-    curve+=t*t*right*(.0025*(hash(uv+2.1)-.5));
-  }else if(in_grain.w==1.||in_grain.w==3.){width*=.7;}
-  pos=root+curve+side*edge*width*(1.-.99*t);
-  color=pigment.rgb*(.939+.119*rnd+.063*sin(uv.x*1.09+sin(uv.y*.42)*1.73));
+  let i=vertexIndex%8;
+  let t=f32(i/2)/3.;
+  let edge=f32(i%2)*2.-1.;
+  let fine=vertexIndex>=40;
+  let uv=cellUV+f32(vertexIndex/8)*vec2f(.371,.719);
+  let rnd=hash(uv);
+  let n=normalize(outward);
+  let right=normalize(cross(n,select(vec3f(0,1,0),vec3f(1,0,0),abs(n.y)>.93)));
+  let deviation=hash(uv+vec2f(.15))-.5;
+  let bend=hash(uv-vec2f(.37))-.5;
+  let scatter=right*deviation+cross(n,right)*bend;
+  let root=center+n*.0005+scatter*min(.015,pigment.w)*(.95-.32*t);
+  var curve=groom(n,t,select(rnd,.24+.74*rnd,fine));
+  // The base follows the whorl, then separates in an S bend. Keep
+  // the local tangent of the curve for the fibre lighting.
+  let transverse=normalize(.015*right+cross(n,grain.xyz));
+  let curl=transverse*(.87*deviation+.45*bundle.y)+right*(.43*(rnd-.5));
+  curve+=pigment.w*curl*t*t*(2.9-2.45*t);
+  strand=normalize(strand+curl*t*(5.8-7.35*t));
+  let toEye=view.eye-root;
+  let side=normalize(cross(strand,normalize(toEye))+right*.01);
+  // A subpixel ribbon fades across a one-pixel footprint instead of
+  // switching between a bright needle and a gap as the camera moves.
+  let pixel=2.*max(.045,dot(-toEye,view.basis[2]))/view.screen;
+  let thick=mix(.00016,.00082,smoothstep(.028,.20,grain.w));
+  let radius=thick*select(1.04,.58,fine)*(.84+.37*rnd)*(.87+.2*bundle.x);
+  let width=radius*(1.-.93*t*t);
+  let aa=width+.5*pixel;
+  pos=root+curve+side*edge*aa;
+  // Vary light between small groups of neighbours. Decouple the
+  // highlight from strand length so a long hair is not always bright.
+  let wisps=.106*sin(uv.x*2.59+sin(uv.y*.64)*1.83)+.084*bend
+    +.102*sin(uv.x*1.55+uv.y*.83+.73*sin(uv.y));
+  color=pigment.rgb*(.944+.086*rnd+wisps+.115*deviation+.11*(t-.5));
   st=vec2f(edge,t);
   clip=project(pos);
   return Output(clip,bundle,pos,norm,color,strand,st);
@@ -1976,10 +2001,9 @@ ${coatLight}
   bundle=data.bundle; pos=data.pos; norm=data.norm; color=data.color; strand=data.strand; st=data.st;
   var n=normalize(norm); var v=normalize(view.eye-pos);
   var t=st.y;
-  var stripe=(.028*cos(11.*st.x+1.7*t)+.017*cos(20.*st.x))*(1.-smoothstep(.16,.73,fwidth(st.x)));
-  var rgb=hairLight(n,v,strand,color,t,shade(pos+.003*n))+vec3f(stripe);
-  var cover=1.-smoothstep(.52,1.07,abs(st.x))*.86;
-  cover*=1.-.44*smoothstep(.76,2.2,fwidth(st.x));
+  let rgb=hairLight(n,v,strand,color,t,shade(pos+.003*n));
+  let coverage=1.-smoothstep(.04,1.,abs(st.x));
+  let cover=coverage*(.77-.64*smoothstep(.54,.999,t))*(1.-.45*smoothstep(.85,2.1,fwidth(st.x)));
   return vec4f(linearColor(fog(rgb,length(pos-view.eye))),cover);
 }`,
   spray:`
@@ -2437,20 +2461,20 @@ fn comb(@builtin(global_invocation_id) id:vec3u){
     // the cap, picking up the outward sweep only on the hip.
     let tail=1.-smoothstep(-.13,.135,t);
     local.x+=.58*u*hip*(1.-crown);
-    local=mix(local,vec3f(.24*u,-.89,-1.27),tail);
+    local=mix(local,vec3f(.51*u,-.89,-1.27),tail);
     loft=mix(loft,.26,tail);
     // Advect locks over the shoulder along the curved spine.
     let neck=smoothstep(.51,.91,t);
     local=mix(local,vec3f(.65*u,-.87+.76*crown,-1.34-.32*crown),neck);
     loft+=.09*neck;
   }else if(region==3){
-    let flare=smoothstep(.08,.31,t)-1.48*smoothstep(.31,.57,t);
+    let flare=smoothstep(.08,.31,t)-1.32*smoothstep(.31,.57,t);
     let skirt=smoothstep(.06,.25,t)*(1.-smoothstep(.39,.58,t));
     let feather=skirt*(1.-smoothstep(-.77,.28,v));
     let foot=sim.hands[select(2u,3u,leg>0.)];
     let hem=.81*foot.w-.68*foot.z;
-    local=vec3f((.54*u+leg*(.49*flare+.21*hem))*skirt,
-      -.69-.52*smoothstep(.12,.48,t)+.39*hem*feather,-.28-.79*skirt-.45*feather);
+    local=vec3f((.66*u+leg*(.81*flare+.23*hem+.56*feather)+.52*feather*sin(7.7*u+10.3*t+leg))*skirt,
+      -.82-.66*smoothstep(.12,.48,t)+.35*hem*feather,-.23-.55*skirt-.22*feather);
     loft=.15+.59*skirt+.23*feather;
   }else if(region==4){local=vec3f(0.,1.,-.15);}
   else if(region==5){
@@ -2582,7 +2606,7 @@ function lookAround(d){
   const a=d.attention;
   // Wait for the last braking step (or a shake) to finish. The terrain
   // is static until the next start, so hold one preference for this stop.
-  if(d.go||d.stop||d.shakeAge<.85){a.rest=0;a.open=0}
+  if(d.go||d.stop||d.pivot||d.shakeAge<.85){a.rest=0;a.open=0}
   else{
     if(a.rest<.14&&a.rest+dt>=.14)a.open=outlook(d);
     a.rest+=dt;
@@ -2617,7 +2641,7 @@ function orient(d,wave,runAmt){
   const busy=1-.8*smooth(.18,1.3,abs(d.turn));
   const interest=mix(.22*busy,1,idle)*(1-.86*d.slide);
   const running=smooth(.16,1.32,d.speed);
-  const steer=clamp(d.turn+.5*d.edgeTurn,-2,2)*running;
+  const steer=clamp(d.turn+.5*d.edgeTurn,-2,2)*(d.pivot?1:running);
   // The eyes and near ear lead. Only a small residual travels through
   // the neck. Suppress exploration during turns without locking the eyes.
   // Notice the opening with the eyes and the nearer ear before the
@@ -2633,7 +2657,7 @@ function orient(d,wave,runAmt){
   spring('eyeLift',a.y*(.043+.082*interest),49,.88);
   const sideSpeed=d.vx*cos(d.yaw)-d.vz*sin(d.yaw);
   const path=atan2(sideSpeed,max(.55,d.speed));
-  const travel=.026*steer+.042*path*running;
+  const travel=(d.pivot?.057:.026)*steer+.042*path*running;
   spring('gaze',travel+.059*glance+curiosity*bias,25,.88);
   const brace=.17*runAmt+.16*d.slide+.22*d.compression;
   const pullL=spring('pullL',brace+max(0,d.gaze),16,.79);
@@ -3060,23 +3084,26 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings
       const bib=trunk?smooth(.65,.78,ratio+.021*sin(9*theta))*smooth(.16-.28*neck,-.52-.18*neck,y):0;
       // Paired cream fans rise towards the tail base and wrap around
       // the thigh, with a warmer fringe at the edge of the saddle.
-      const scallop=.013*sin(theta*7+side)+.009*cos(17*theta+ratio*4);
+      const scallop=.012*sin(theta*7+side)+.007*cos(17*theta+ratio*4);
       const fans=hip*(1-smooth(.075,.2,ratio))*(.37+.63*smooth(.05,.75,abs(x)));
-      const pants=trunk?smooth(.15+.77*fans,-.52+.89*fans,y):
-        front?smooth(.245,.515,ratio-.038*x*side+scallop):smooth(-.092,.081,ratio-.27-.207*y-.035*x*side+scallop);
+      const pants=trunk?smooth(.22+.8*fans,-.55+.85*fans,y):
+        front?smooth(.245,.515,ratio-.038*x*side+scallop):smooth(-.142,.159,ratio-.297-.143*y-.037*x*side+scallop);
       // Warm tan over the outside of the thigh; the cream feathers
       // roll inward, and white returns in a short sock above the paw.
       const ginger=breeches?smooth(.14,.29,ratio)*(1-smooth(.62,.85,ratio))*
         max(smooth(-.62,.44,x*side+.63*y+scallop*3),
           1.06*smooth(.46,.64,ratio)*(1-smooth(.68,.81,ratio))):0;
-      const light=max(bib,pants)*(1-tip)*(1-.69*ginger);
+      // The warm tips of the saddle overlap the cream feathering. Fade
+      // the colour across the tail underside before it meets the thighs.
+      const underTail=trunk&&tailRings?.29*tip*smooth(.25,-.94,y):0;
+      const light=max(underTail,max(bib,pants)*(1-tip)*(1-.73*ginger));
       const sable=trunk?smooth(.25,.87,y)*(.48+.29*cos(theta*5+ratio*13)+.14*sin(theta*11)):0;
-      const back=(.046+.115*sable)*(1-light)*(1-.44*neck);
+      const back=(.032+.079*sable)*(1-light)*(1-.44*neck);
       const feather=skirt*smooth(.28,-.77,y);
       const mantle=trunk?smooth(.48,.71,ratio)*(1-smooth(.94,1.2,ratio)):0;
-      const length=trunk?.011+.005*hip+.009*mantle+.002*neck+
-        tip*(.005*smooth(-.24,.02,ratio)-.003*smooth(-.17,-.30,ratio)):
-        front?.005:.004+.009*skirt+.005*feather;
+      const length=trunk?.012+.011*hip+.009*mantle+.002*neck+
+        tip*(.008*smooth(-.24,.02,ratio)-.003*smooth(-.17,-.30,ratio)):
+        front?.006:.0045+.012*skirt+.013*feather;
       // The GPU resolves the brush direction in this moving frame.
       for(let m=0;m<3;m++)skinData[o+15+m]=X[m];
       skinData[o+18]=face?5:trunk?1:breeches?3:paint?4:0;
@@ -3094,7 +3121,7 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings
         const mass=paint?.24:front?.29:breeches?.31+.69*skirt:1;
         const irregular=hash(k,j)+.43*(hash(k,j-1)+hash(k,j+1));
         const ridge=.25*cos(ang)+.28*cos(wave)+.25*cos(ang-wave)+.38*irregular;
-        skinData[o+19]=.56+mass*(smooth(-.97,.91,ridge)-.5);
+        skinData[o+19]=.59+.79*mass*(smooth(-.97,.91,ridge)-.5);
         skinData[o+20]=mass*(trunk?-1:1)*(.44*sin(ang)+.34*sin(wave)+.35*hash(k-1,j));
         skinData[o+21]=.34*sin(theta*3+.29*j)+.36*cos(ang+theta*2+.21*j)+.5*irregular;
       }
@@ -3104,7 +3131,7 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings
       const occlusion=(1-.28*tuck-.46*inner-.08*skirt*max(0,y)-.15*split*backFace)*(1-.34*hollow);
       skinData[o+9]=mix(.794-back,1.023,light)*occlusion;
       skinData[o+10]=mix(.437-back*.75,.946,light)*occlusion;
-      skinData[o+11]=mix(.161-back*.48,.77,light)*occlusion;
+      skinData[o+11]=mix(.174-back*.48,.827,light)*occlusion;
       skinData[o+12]=length;
       if(paint)paint(o,h,rx*x,ry*y,x,y);
       skinData[o+13]=u*columns;skinData[o+14]=j;
@@ -3431,10 +3458,9 @@ async function init(){
   r.sand=[0,1].map(()=>s('sand',512*512*16));r.track=fieldView(512);
   r.hits=s('ripple impulses',256*256*4);
   r.pool=[0,1].map(()=>s('waves',256*256*8));r.rings=fieldView(256);
-  // Share the two bends and endpoints of each lock between its four
-  // triangles. Every variation still samples the same follicles and wind.
+  // Four stations per fibre. Share the same moving roots and wind at every LOD.
   const locks=new Uint16Array(Array.from({length:13},(_,n)=>
-    [0,1,2,2,1,3,2,3,4,4,3,5].map(i=>6*n+i)).flat());
+    [0,1,2,2,1,3,2,3,4,4,3,5,4,5,6,6,5,7].map(i=>8*n+i)).flat());
   r.lockIndices=buffer('strand indices',locks.byteLength,bufUsage.INDEX,locks);
   r.drops=s('airborne',dotSlots*48);
   r.dots=buffer('spray',dotSlots*48,VERTEX|STORAGE|COPY_SRC);
@@ -3501,7 +3527,7 @@ async function init(){
     const blend=alpha?{color:{srcFactor:'src-alpha',dstFactor:'one-minus-src-alpha'},alpha}:undefined;
     const options={layout:drawLayout,vertex:{module,entryPoint:'vs',buffers},
       primitive:{cullMode:key==='actor'?'back':'none',topology:key==='spray'?'triangle-strip':'triangle-list'},
-      depthStencil:{depthWriteEnabled:key!=='spray',depthCompare:'less-equal',format:'depth24plus'}};
+      depthStencil:{depthWriteEnabled:key!=='spray'&&key!=='locks',depthCompare:'less-equal',format:'depth24plus'}};
     tasks.push(device.createRenderPipelineAsync({...options,label:key,fragment:{module,entryPoint:'fs',
       targets:[{format:'rgba16float',blend}]}}).then(p=>pipes[key]=p));
     if(key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:'mirror coat',
@@ -3694,10 +3720,10 @@ function renderFrame(seeOcean){
     if(!shadow){
       pass.setPipeline(pipes.locks);pass.setVertexBuffer(0,r.skin);
       pass.setIndexBuffer(r.lockIndices,'uint16');
-      pass.drawIndexed(12*[2,3,5][quality],skinCount);
+      pass.drawIndexed(18*[2,3,5][quality],skinCount);
       const back=cos(cameraYaw(d)-d.yaw),extra=round([2,5,8][quality]*smooth(-.08,.57,back));
       if(extra>0)for(const {start,count} of featherRanges)
-        pass.drawIndexed(12*extra,count,60,0,start);
+        pass.drawIndexed(18*extra,count,90,0,start);
     }
   }
   pass.setBindGroup(0,sunGroup);
@@ -3901,6 +3927,7 @@ function audioStart(){
   }
   const enabled=$('sound').getAttribute('aria-pressed')!=='true';
   $('sound').setAttribute('aria-pressed',enabled);
+  $('sound').textContent=enabled?'音　オン':'音　オフ';
   score=enabled?stage:null;
   if(enabled){audio.resume();score.update(sim)}else audio.suspend();
 }
@@ -3909,127 +3936,144 @@ function view(){
   say(['ななめ前','追いかける','横から','正面'][sim.view]);
 }
 function controls(){
-  $('tour').onclick=tour;
-  $('sound').onclick=audioStart;$('camera').onclick=view;
-  $('ride').onclick=()=>{autoOff();run(!sim.go)};
-  $('help').onclick=()=>{clearTouches();$('panel').showModal()};
-  $('close').onclick=()=>$('panel').close();
-  $('reset').onclick=()=>{$('panel').close();reset()};
-  const root=document.documentElement,full=$('full');
+  const root=document.documentElement,full=$('full'),panel=$('panel');
   const standalone=navigator.standalone||matchMedia('(display-mode: standalone)').matches;
   full.hidden=standalone||!document.fullscreenEnabled||!root.requestFullscreen;
   $('standaloneHint').hidden=standalone||!full.hidden||!CSS.supports('-webkit-touch-callout','none');
   full.onclick=async()=>{
+    panel.close();
     try{
       if(document.fullscreenElement)await document.exitFullscreen();
       else await root.requestFullscreen();
     }catch{say('この画面では全画面に切り替えられません')}
   };
   document.addEventListener('fullscreenchange',()=>{
-    const active=!!document.fullscreenElement;
-    full.setAttribute('aria-pressed',String(active));
-    full.title=active?'全画面を終了':'全画面';
-    full.setAttribute('aria-label',full.title);
+    full.textContent=document.fullscreenElement?'全画面を終了':'全画面';
     resize();
   });
-  // Each thumb owns its contact. Releasing one must not cancel the other.
-  const held=new Map();
-  function release(e){
-    const entry=held.get(e.pointerId);
-    if(!entry)return;
-    held.delete(e.pointerId);
-    for(const other of held.values())if(other.b===entry.b)return;
-    entry.b.classList.remove('down');keys.delete(entry.k);
-  }
+  function dismissHint(){$('hint').style.opacity=0}
+  setTimeout(dismissHint,6500);
   function releaseDrag(){
     sim.touchSteer=0;
+    sim.touchSlide=false;
+    clearTimeout(drag?.timer);
     drag=null;
   }
-  function clearTouches(){
-    for(const pointerId of held.keys())release({pointerId});
+  function clearInputs(){
     releaseDrag();
+    sim.swivel=0;
+    keys.clear();
   }
-  for(const [id,k] of [['left','ArrowLeft'],['right','ArrowRight'],['brake','Space']]){
-    const b=$(id);
-    b.onpointerdown=e=>{
-      b.setPointerCapture(e.pointerId);held.set(e.pointerId,{b,k});
-      autoOff();keys.add(k);if(!sim.go)run(true);b.classList.add('down')
-    };
-    b.onpointerup=b.onpointercancel=b.onlostpointercapture=release;
+  function options(){
+    dismissHint();clearInputs();
+    if(!panel.open)panel.showModal();
   }
+  $('sound').onclick=audioStart;
+  $('camera').onclick=()=>{panel.close();view()};
+  $('tour').onclick=()=>{panel.close();tour()};
+  $('close').onclick=()=>panel.close();
+  $('reset').onclick=()=>{panel.close();reset()};
+  panel.onclose=()=>{last=performance.now();budget=0};
   addEventListener('keydown',e=>{
-    if($('panel').open||e.altKey||e.ctrlKey||e.metaKey)return;
+    if(e.altKey||e.ctrlKey||e.metaKey)return;
     const k=e.code;
+    if(k==='KeyH'&&!e.repeat){
+      if(panel.open)panel.close();else options();
+      return;
+    }
+    if(panel.open)return;
     if(k.startsWith('Arrow')||k==='Space'||k==='Enter')e.preventDefault();
     if(e.repeat)return;
-    if(k==='KeyP')tour();
+    if(k==='KeyP'){clearInputs();tour()}
     if(['KeyW','KeyA','KeyD','KeyS','Space','Enter'].includes(k)||k.startsWith('Arrow'))autoOff();
-    if(k==='KeyR')reset();
+    if(k==='KeyR'){clearInputs();reset()}
     if(k==='KeyC')view();
-    if(k==='KeyH')$('ui').hidden=!$('ui').hidden;
     if(k==='Enter')run(!sim.go);
-    if(['KeyW','KeyA','KeyD','ArrowUp','ArrowLeft','ArrowRight','Space'].includes(k)&&!sim.go)run(true);
+    if((k==='KeyW'||k==='ArrowUp')&&!sim.go)run(true);
+    if(k!=='ShiftLeft'&&k!=='ShiftRight')dismissHint();
     keys.add(k);
   });
   addEventListener('keyup',e=>keys.delete(e.code));
-  addEventListener('blur',()=>{keys.clear();clearTouches()});
+  addEventListener('blur',clearInputs);
+  canvas.oncontextmenu=e=>e.preventDefault();
   canvas.onpointerdown=e=>{
-    if(drag||(held.size&&e.pointerType!=='touch'))return;
-    canvas.setPointerCapture(e.pointerId);
-    drag={id:e.pointerId,x:e.clientX,y:e.clientY,orbit:sim.orbit,lift:sim.lift,moved:false,
-      drive:e.pointerType==='touch',throttleY:e.clientY,pace:sim.pace,
-      travel:clamp(canvas.clientHeight*.30,76,120)};
-  };
-  function driveTouch(x,y){
-    // Steering is relative to the initial press. Vertical motion sets
-    // a persistent throttle. A small amount of play filters sideways jitter.
-    const range=drag.travel*.58;
-    const offset=drag.x-x;
-    sim.touchSteer=Math.sign(offset)*clamp((abs(offset)-7)/range);
-    const delta=drag.throttleY-y;
-    const slack=drag.adjusting?3:8;
-    if(abs(delta)<=slack)return;
-    const step=delta-Math.sign(delta)*slack;
-    drag.throttleY=y+Math.sign(delta)*3;
-    drag.adjusting=true;
-    // Consume excess travel at both ends so reversing always responds.
-    drag.pace=clamp(drag.pace+step*topPace/drag.travel,0,topPace);
-    if(drag.pace<(sim.go?.24:.43)){
-      if(sim.go)run(false);
+    if(panel.open||e.button!==0)return;
+    if(drag){
+      // One finger controls speed and heading. Add a second anywhere
+      // to slide, without changing the first finger's origin.
+      if(e.pointerType==='touch'&&drag.touch&&drag.second==null&&sim.go){
+        canvas.setPointerCapture(e.pointerId);
+        clearTimeout(drag.timer);
+        drag.second=e.pointerId;sim.touchSlide=true;
+        dismissHint();autoOff();
+      }
       return;
     }
-    if(!sim.go)run(true);
-    setPace(drag.pace);
+    canvas.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,x:e.clientX,y:e.clientY,orbit:sim.orbit,lift:sim.lift,moved:false,
+      touch:e.pointerType==='touch',drive:!e.shiftKey||e.pointerType==='touch',
+      throttleY:e.clientY,pace:sim.pace,offset:0,travel:clamp(canvas.clientHeight*.30,76,120)};
+    if(drag.drive)drag.timer=setTimeout(options,650);
+  };
+  function driveTouch(x,y){
+    const range=drag.travel*.58;
+    const dx=drag.x-x;
+    const offset=Math.sign(dx)*max(0,abs(dx)-7);
+    sim.touchSteer=clamp(offset/range,-1,1);
+    // Ignore the small diagonal drift of a thumb turning in place.
+    // Deliberate upward travel still transitions straight into a run.
+    const delta=drag.throttleY-y;
+    const slack=drag.adjusting?3:8+min(22,.29*abs(dx));
+    if(abs(delta)>slack){
+      const step=delta-Math.sign(delta)*slack;
+      drag.throttleY=y+Math.sign(delta)*3;
+      drag.adjusting=true;
+      drag.pace=clamp(drag.pace+step*topPace/drag.travel,0,topPace);
+      if(drag.pace<(sim.go?.24:.43)){
+        if(sim.go)run(false);
+        if(!drag.pace){drag.adjusting=false;drag.throttleY=y}
+      }else{
+        if(!sim.go)run(true);
+        sim.pace=drag.pace;
+      }
+    }
+    if(!sim.go&&offset*(offset-drag.offset)>0){
+      const advance=offset-drag.offset;
+      const remaining=sim.swivel*advance>0?sim.swivel:0;
+      sim.swivel=clamp(remaining+advance*.006,-.30,.30);
+    }else if(!offset)sim.swivel=0;
+    drag.offset=offset;
   }
   canvas.onpointermove=e=>{
     if(!drag||drag.id!==e.pointerId)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.moved&&hypot(dx,dy)<(drag.drive?8:5))return;
-    if(drag.drive){
-      if(!drag.moved&&autoRide)autoOff();
+    if(!drag.moved){
+      clearTimeout(drag.timer);dismissHint();
+      if(drag.drive&&autoRide)autoOff();
       drag.moved=true;
-      driveTouch(e.clientX,e.clientY);
-      return;
     }
-    drag.moved=true;
+    if(drag.drive){driveTouch(e.clientX,e.clientY);return}
     const arc=drag.orbit+dx*.009;
     sim.orbit=sim.view===1?clamp(arc,-.83,.83):arc;
     sim.lift=clamp(drag.lift+dy*.006,-.24,.73);
   };
-  canvas.onpointerup=e=>{
-    if(!drag||drag.id!==e.pointerId)return;
-    if(!drag.moved&&!held.size)$('ui').hidden=drag.drive&&!$('ui').hidden;
-    releaseDrag();
+  canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
+    if(drag?.id===e.pointerId){
+      if(e.type!=='pointerup')sim.swivel=0;
+      releaseDrag();
+    }else if(drag?.second===e.pointerId){
+      drag.second=null;sim.touchSlide=false;
+    }
   };
-  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId)releaseDrag()};
   document.addEventListener('visibilitychange',()=>{
     last=performance.now();budget=0;
-    if(document.hidden){keys.clear();clearTouches()}
+    if(document.hidden)clearInputs();
     if(audio&&score){if(document.hidden)audio.suspend();else audio.resume()}
   });
   addEventListener('resize',resize);
   new ResizeObserver(resize).observe(canvas);
-  screen.orientation?.addEventListener('change',clearTouches);
+  screen.orientation?.addEventListener('change',clearInputs);
 }
 let last=0,budget=0,frameWindow=0,samples=0;
 function tick(ms){
