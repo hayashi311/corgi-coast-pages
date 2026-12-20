@@ -48,8 +48,8 @@ button:hover{background:#173b461a}
 <div id="notice" role="status"></div>
 </main>
 <dialog id="panel" aria-labelledby="panelTitle"><h2 id="panelTitle">操作と設定</h2>
-<p class="touchHelp">上に滑らせて加速、下に滑らせて減速・停止。左右に動かすと、走行中は曲がり、停止中は小さく踏み出して向きを変えます。通常より速く走れるのは約2秒です。指を離すとすぐに通常の速さに戻って直進します。ゆっくり進んでいるときはその速さを保ちます。走行中にもう一本の指を添えると砂を滑ります。停止中は指2本で上に滑らせると空を見上げます。</p>
-<p class="keys">上下にドラッグして速度調整、左右で旋回。ダッシュは約2秒。指やキーを離すと早めに通常の速さへ戻ります。停止中は小さく踏み出して向きを変えます。Shift＋ドラッグで見回し、停止中に上へドラッグすると空を見上げます。</p>
+<p class="touchHelp">上に滑らせて加速、下に滑らせて減速・停止。左右に動かすと、走行中は曲がり、停止中は前に歩きながら曲がり、離すと止まります。通常より速く走れるのは約2秒です。走行中に指を離すとすぐに通常の速さに戻って直進します。ゆっくり進んでいるときはその速さを保ちます。走行中にもう一本の指を添えると砂を滑ります。停止中は指2本で上に滑らせると空を見上げます。</p>
+<p class="keys">上下にドラッグして速度調整、左右で旋回。ダッシュは約2秒。指やキーを離すと早めに通常の速さへ戻ります。停止中の左右操作で前に歩きながら曲がります。Shift＋ドラッグで見回し、停止中に上へドラッグすると空を見上げます。</p>
 <p class="keys">W / S　加速・減速　　A / D　旋回<br>Enter　停止・再開　　Space　滑る<br>C　視点　　P　おまかせ　　R　最初から</p>
 <div class="options">
 <button id="sound" aria-pressed="false">音　オフ</button>
@@ -401,7 +401,7 @@ function touch(f,down,flex,effort,skid,forwardSpray){
   }else if(f.down&&d.speed>.12){
     if(!f.front)d.pushRate=(d.pushRate||0)+42*f.load*(1+.29*d.climb);
     const drive=f.front?5:18+7*d.speed+13*d.climb;
-    kick(f.x,y,f.z,drive*effort,wet,false,f.side);
+    kick(f.x,y,f.z,drive*effort*(d.pivot?.24:1),wet,false,f.side);
   }
   f.down=down;
   f.load=mix(f.load,down?effort:0,dt*(down?38:20));
@@ -431,10 +431,11 @@ function brace(f,i){
 }
 // A sideways flick can begin and end between two animation frames. Keep
 // a short angular request, consume it once, then turn at the held rate.
-function turnOnSpot(d,stick){
+function walkingTurn(d,stick){
   const queued=d.swivel;
   if(!d.pivot&&(stick||queued)){
-    d.pivot={pair:(stick||queued)>0?1:0,time:0,duration:0,age:0};
+    d.pivot={pair:(stick||queued)>0?1:0,time:0,duration:0,age:0,walk:0};
+    d.gallop=0;
   }
   const p=d.pivot;
   if(!p)return;
@@ -449,19 +450,18 @@ function turnOnSpot(d,stick){
     if(angle*queued<0||abs(request)>abs(angle))angle=request;
     d.swivel=abs(angle)>=abs(queued)?0:queued-angle;
   }
-  // Walk a small arc in either direction without latching the throttle.
-  const mid=d.yaw+.5*angle;
-  const advance=turnRadius*abs(angle);
-  d.x+=advance*sin(mid);d.z+=advance*cos(mid);
+  // Walk independently of yaw. Keep advancing through a steering reversal.
+  const pressure=max(abs(stick),min(1,abs(queued)*6));
+  const target=.95*sqrt(pressure);
+  p.walk+=clamp(target-p.walk,-9.5*dt,6.4*dt);
   d.yaw+=angle;
 }
-const turnRadius=.14;
 // Swing only one diagonal at a time. Plant in world space and anticipate
 // the next support interval, so the legs never wind up around the body.
 function pivotSteps(d){
   const p=d.pivot;
   const diagonal=i=>i===0||i===3?0:1;
-  const moving=abs(d.turn)>.025||!!d.swivel;
+  const moving=p.walk>0||abs(d.turn)>.025||!!d.swivel;
   if(!p.duration){
     const errors=[0,0];
     for(let i=0;i<4;i++){
@@ -469,7 +469,7 @@ function pivotSteps(d){
       const pair=diagonal(i);
       errors[pair]=max(errors[pair],hypot(f.x-d.x-x,f.z-d.z-z));
     }
-    const limit=moving?.026:.013;
+    const limit=moving ? (p.age<.09 ? .004 : .018) : .013;
     if(errors[p.pair]<limit)p.pair=1-p.pair;
     if(errors[p.pair]<limit){
       if(!moving)d.pivot=null;
@@ -477,13 +477,15 @@ function pivotSteps(d){
       return;
     }
     p.time=0;
-    p.duration=mix(.173,.119,smooth(.25,1.9,abs(d.turn)));
+    p.duration=mix(.16,.115,smooth(.17,.88,max(p.walk+.25*abs(d.turn),abs(p.aim))));
     for(const f of feet){f.startX=f.x;f.startZ=f.z}
   }
   p.time+=dt;
   const t=clamp(p.time/p.duration);
-  const lead=clamp(.059*d.turn,-.12,.12);
-  const ahead=turnRadius*abs(lead);
+  // Land ahead of the shoulder/hip so the body walks over a fixed pad.
+  const horizon=.5*p.duration;
+  const lead=clamp(horizon*d.turn,-.12,.12);
+  const ahead=horizon*d.speed;
   const cx=d.x+ahead*sin(d.yaw+.5*lead),cz=d.z+ahead*cos(d.yaw+.5*lead);
   for(let i=0;i<4;i++){
     const f=feet[i];
@@ -724,10 +726,10 @@ function physics(){
   const brake=slow||(d.go&&pace<=1.05);
   const speed0=d.speed,oldX=d.vx,oldZ=d.vz;
   if(d.go)spring('turn',stick*(1.78+.62*slide),15);
-  else spring('turn',stick*1.94,37,.92);
+  else spring('turn',stick*1.78,37,.92);
   const yawBefore=d.yaw;
   if(d.go)d.yaw+=d.turn*dt;
-  else if(!d.stop)turnOnSpot(d,stick);
+  else if(!d.stop)walkingTurn(d,stick);
   // Let the haunches swing out even during a straight braking slide.
   if(slide&&!d.braking){d.driftDir=stick||Math.sign(sin(clock*2.1))||1;d.driftTime=0}
   d.braking=slide;
@@ -778,8 +780,10 @@ function physics(){
     const cap=7.35/max(7.35,hypot(d.vx,d.vz));
     d.vx*=cap;d.vz*=cap;
   }else{
-    d.vx=d.vz=0;
+    const walk=d.pivot?.walk??0;
+    d.vx=walk*s;d.vz=walk*c;
   }
+  const prevX=d.x,prevZ=d.z;
   d.x+=d.vx*dt;d.z+=d.vz*dt;
   const lo=shore(d.z)-.53;
   // Ease the turn back onto the beach. Adding a hard boundary turn
@@ -792,6 +796,9 @@ function physics(){
   d.edgeTurn=d.go?mix(d.edgeTurn,avoid,dt*16):0;
   if(d.go)d.yaw=yawBefore+clamp(d.turn+d.edgeTurn,-2.64,2.64)*dt;
   d.x=clamp(d.x,lo-.075,47.15);d.z=clamp(d.z,-68.1,68.1);
+  if(d.pivot){
+    d.vx=(d.x-prevX)/dt;d.vz=(d.z-prevZ)/dt;
+  }
   d.speed=hypot(d.vx,d.vz);
   turnForce(d,oldX,oldZ);
   const normalSpeed=d.vx*c-d.vz*s-1.72*d.flick;
@@ -808,10 +815,12 @@ function physics(){
     d.gallop+=clamp(clamp(desired)-d.gallop,-dt*1.73,dt*1.73);
     d.phase=(d.phase+dt*d.cadence)%1;
   }
+  if(d.pivot){
+    pivotSteps(d);
+    const p=d.pivot;
+    if(p?.duration)d.phase=.5*(p.pair+p.time/p.duration);
+  }else feet.forEach(stride);
   const wave=TAU*d.phase;
-
-  if(d.pivot)pivotSteps(d);
-  else feet.forEach(stride);
   balanceBody(d);
   // Positive impulse travels from the toe through the loin. The rib cage
   // receives it after the pelvis and also takes the negative forefoot load.
@@ -1144,7 +1153,7 @@ struct View {
   lens: vec2f, viewport: vec2f,
   wind: vec3f, wobble: f32,
   eyeShift: vec2f, optics: f32, screen: f32,
-  depthPass: u32, layers: f32, reflection: f32, reserved: u32,
+  depthPass: u32, layers: f32, reflection: f32, immersion: f32,
   pads:array<vec4f,4>,
 }
 @group(0) @binding(0) var<uniform> view: View;
@@ -1154,6 +1163,7 @@ struct View {
 @group(0) @binding(4) var grainMap: texture_2d<f32>;
 @group(0) @binding(5) var rings: texture_2d<f32>;
 @group(0) @binding(7) var reflectedCoat: texture_2d<f32>;
+@group(0) @binding(14) var immersedCoat: texture_2d<f32>;
 var<private> fragCoord: vec4f;
 fn lightClip(p:vec3f)->vec4f{
   let v=shadeCoord(p);
@@ -1872,6 +1882,28 @@ fn surfaceAt(p:vec2f)->vec4f{
   clip=project(pos);
   return Output(clip,pos,waterNormal,breakers,bedHeight);
 }
+// The coat pass stores eye distance in alpha. Only a surface behind
+// this wave contributes. Filter premultiplied samples to soften tips
+// without averaging empty texels into the paw depth.
+fn throughWater(uv:vec2f,distance:f32,depth:f32)->vec4f{
+  let px=uv*vec2f(textureDimensions(immersedCoat))-.5;
+  let f=fract(px);
+  var sum=vec4f(0.);
+  for(var i=0;i<4;i++){
+    let corner=vec2i(i%2,i/2);
+    let coord=vec2i(floor(px))+corner;
+    if(any(coord<vec2i(0))||any(coord>=vec2i(textureDimensions(immersedCoat)))){continue;}
+    let c=textureLoad(immersedCoat,coord,0);
+    if(c.a==0.){continue;}
+    let path=c.a-distance;
+    let w=mix(1.-f,f,vec2f(corner));
+    let fogDepth=max(0.,path);
+    let transmittance=smoothstep(-.022,-.003,path)*exp(-.91*fogDepth-1.2*depth);
+    let dye=exp(-vec3f(1.4,.60,.39)*fogDepth);
+    sum+=vec4f(c.rgb*dye,1.)*(w.x*w.y*transmittance);
+  }
+  return sum;
+}
 fn wake(p:vec2f)->f32{
   return (textureSampleLevel(rings,repeatLinear,(p/.015+vec2f(.5))/256.,0.).r);
 }
@@ -1997,7 +2029,22 @@ fn wake(p:vec2f)->f32{
   water*=mix(vec3f(.586,.658,.733),vec3f(1.),shade(pos));
   let distant=offshoreLight(-v,airHaze(-v));
   water=mix(water,distant,smoothstep(38.,116.,dist));
-  return vec4f(linearColor(water),-2.);
+  var result=linearColor(water);
+  if(view.immersion>0.&&nearPaw>0.&&dist<3.6){
+    let offset=vec2f(dot(n,view.basis[0]),-dot(n,view.basis[1]));
+    // Pin the silhouette at the waterline. A bent ray that lands on
+    // open water cannot cut a hole between a paw and its leg.
+    let screen=fragCoord.xy/view.viewport;
+    let shift=offset*(min(.10,depth)*.043)/view.lens;
+    var coat=throughWater(screen,dist,depth);
+    if(coat.a>.025){
+      let bent=throughWater(screen+shift,dist,depth);
+      coat=mix(coat,bent,.58*smoothstep(.025,.54,min(coat.a,bent.a)));
+    }
+    let clarity=view.immersion*nearPaw*(1.-.41*F)*(1.-.56*foam*foam);
+    result+=clarity*(coat.rgb-coat.a*result);
+  }
+  return vec4f(result,-2.);
 }`,
   actor:`
 struct Output {
@@ -2166,6 +2213,13 @@ ${coatFlow}
 }
 ${coatLight}
 @fragment fn fs(data:Output)->@location(0) vec4f{return shadeCoat(data);}
+@fragment fn immersionFS(data:Output)->@location(0) vec4f{
+  // Include the same pad and damp-coat shading, down to the sand.
+  if(data.pos.y>.235||data.pos.y<sand(data.pos.xz)+mark(data.pos.xz)-.002){discard;}
+  let coat=shadeCoat(data);
+  let wetLight=coat.rgb*vec3f(1.19,1.24,1.26);
+  return vec4f(wetLight,length(view.eye-data.pos));
+}
 fn padPattern(sole:vec3f,row:f32)->vec4f{
   // Four oval digital pads sit in an arc above the gently lobed palm.
   // The pale gaps are the underlying short coat, not a painted outline.
@@ -3929,6 +3983,10 @@ async function init(){
     usage:GPUTextureUsage.TEXTURE_BINDING|GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.COPY_SRC});
   r.mirrorDepth=depthTexture(tile).createView();
   bytes+=tile[0]*tile[1]*8;
+  // Reuse the mirror's depth attachment in a separate low-resolution pass.
+  r.immersed=device.createTexture({label:'coat behind swash',size:tile,format:'rgba16float',
+    usage:GPUTextureUsage.RENDER_ATTACHMENT|GPUTextureUsage.TEXTURE_BINDING});
+  r.immersedView=r.immersed.createView();bytes+=tile[0]*tile[1]*8;
   r.shadow=depthTexture([1024,1024]).createView();bytes+=1024*1024*4;
   const visibility=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT;
   const entries=[{buffer:{}},{sampler:{}},{texture:{}},{texture:{sampleType:'depth'}},
@@ -3936,20 +3994,22 @@ async function init(){
     {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}}].map((item,binding)=>
       ({binding,visibility:binding===6||binding>=8?GPUShaderStage.VERTEX:visibility,...item}));
   entries.push({binding:12,visibility:GPUShaderStage.FRAGMENT,texture:{}},
-    {binding:13,visibility:GPUShaderStage.FRAGMENT,texture:{viewDimension:'3d'}});
+    {binding:13,visibility:GPUShaderStage.FRAGMENT,texture:{viewDimension:'3d'}},
+    {binding:14,visibility:GPUShaderStage.FRAGMENT,texture:{}});
   const group=device.createBindGroupLayout({entries});
   const drawLayout=device.createPipelineLayout({bindGroupLayouts:[group]});
   const sampler=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',
     minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'});
   const grain=grainField();
   await bakeSky(r);
-  function drawGroup(view,shadow,reflection=grain){
+  function drawGroup(view,shadow,reflection=grain,immersed=grain){
     const slots=[{buffer:view},sampler,r.track,shadow,grain,r.rings,{buffer:r.hair},reflection,{buffer:r.skin},{buffer:r.links}];
     const inputs=slots.map((resource,binding)=>({binding,resource}));
-    inputs.push({binding:12,resource:r.sky},{binding:13,resource:r.weather});
+    inputs.push({binding:12,resource:r.sky},{binding:13,resource:r.weather},{binding:14,resource:immersed});
     return device.createBindGroup({layout:group,entries:inputs});
   }
-  sharedGroup=drawGroup(r.view,r.shadow,r.reflected.createView());
+  sharedGroup=drawGroup(r.view,r.shadow,r.reflected.createView(),r.immersedView);
+  r.immersedGroup=drawGroup(r.view,r.shadow);
   r.mirrorGroup=drawGroup(r.mirror,r.shadow);
   sunGroup=drawGroup(r.light,depthTexture([1,1]).createView());
   const gpu=device.createShaderModule({label:'simulation',code:simulation});
@@ -3991,6 +4051,8 @@ async function init(){
     if(key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:'outer coat',
       depthStencil:{...options.depthStencil,depthWriteEnabled:false},
       fragment}).then(p=>pipes.outer=p));
+    if(key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:'submerged coat',
+      fragment:{module,entryPoint:'immersionFS',targets:[{format:'rgba16float'}]}}).then(p=>pipes.immersedSkin=p));
     if(key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:'mirror coat',
       fragment:{module,entryPoint:'fs',targets:[{format}]}}).then(p=>pipes.mirrorSkin=p));
     if(key==='actor'||key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:key+'Depth'})
@@ -4137,10 +4199,11 @@ function renderFrame(seeOcean){
   const r=resources,d=sim,q=device.queue;
   const layers=[3,5,7][quality];
   const film=1-smooth(2.52,3.24,d.x-shore(d.z));
+  const immersion=seeOcean?1-smooth(1.13,1.52,d.x-shore(d.z)):0;
   const data=new Float32Array([...camera,clock,...focus,d.speed,
     ...axes.slice(0,3),0,...axes.slice(3,6),0,...axes.slice(6,9),0,
     ...lens,canvas.width,canvas.height,d.airflow,0,TAU*d.phase,d.heave,d.eyePan,d.eyeLift,opticsMask,canvas.height/lens[1],
-    0,layers,film,0,
+    0,layers,film,immersion,
     ...feet.flatMap(f=>[f.x,f.z,max(0,f.raise||0),clamp(f.load)])]);
   q.writeBuffer(r.view,0,data);
   if(film>.001){
@@ -4209,6 +4272,15 @@ function renderFrame(seeOcean){
     pass.setBindGroup(0,r.mirrorGroup);
     pass.setPipeline(pipes.mirrorSkin);pass.setVertexBuffer(0,r.skin);
     pass.setIndexBuffer(r.index,'uint32');pass.drawIndexed(skinIndex.length,1);
+    pass.end();
+  }
+  if(immersion>0){
+    pass=encoder.beginRenderPass(passOptions(r.mirrorDepth,[{view:r.immersedView,
+      loadOp:'clear',storeOp:'store',clearValue:{r:0,g:0,b:0,a:0}}]));
+    pass.setBindGroup(0,r.immersedGroup);
+    pass.setPipeline(pipes.immersedSkin);pass.setVertexBuffer(0,r.skin);
+    // One dense shell with a consistent relative height at all qualities.
+    pass.setIndexBuffer(r.index,'uint32');pass.drawIndexed(skinIndex.length,1,0,0,round(.30*layers));
     pass.end();
   }
   const color={view:r.plateView,loadOp:'clear',storeOp:'store',
