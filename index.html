@@ -1106,8 +1106,8 @@ const luma=vec3f(.2126,.7152,.0722);
 struct Look {lift:vec3f, bands:vec2f}
 fn profile(a:f32,y:f32)->Look{
   // BEGIN fitted looks
-  let coatTilt=vec3f(0.02284,0.04429,0.02516);
-  let coat=Look(vec3f(-0.02280,0.00188,0.02475),vec2f(0.02250,0.72000));
+  let coatTilt=vec3f(0.03374,0.04803,0.02262);
+  let coat=Look(vec3f(0.01960,0.04118,0.04886),vec2f(-0.12534,0.72000));
   let seaTilt=vec3f(0.12549,0.17125,0.15508);
   let sea=Look(vec3f(0.01926,0.01133,0.04548),vec2f(-0.12192,0.53819));
   let air=Look(vec3f(-0.13759,-0.07827,0.00754),vec2f(0.04186,0.45059));
@@ -1207,13 +1207,18 @@ var<private> strand: vec3f;
 var<private> st: vec2f;
 var<private> shell:f32;
 var<private> driftTip:vec3f;
+var<private> saddle:f32;
 
+// Only the saddle and withers get the shorter, more varied coat.
+fn saddleWeight(region:f32)->f32{
+  return select(0.,smoothstep(24.,38.,cellUV.y)*(1.-smoothstep(63.,80.,cellUV.y)),region==1.);
+}
 fn groom(n:vec3f, t:f32, seed:f32)->vec3f{
   var f=normalize(forward); var up=vec3f(0.,1.,0.);
   var side=normalize(cross(up,f));
   var loft=grain.w;
-  var density=follicles.x;
-  var guard=smoothstep(.88,.999,seed)*smoothstep(.006,.018,pigment.w);
+  var density=mix(follicles.x,.56+(follicles.x-.59)/.79,saddle);
+  var guard=smoothstep(.92,.999,seed)*smoothstep(.006,.018,pigment.w);
   let shortCoat=1.-smoothstep(.0035,.011,pigment.w)*smoothstep(.04,.11,loft);
   bundle=mix(vec3f(density,follicles.z,guard),vec3f(.5,0.,0.),shortCoat*.66);
   // Neighbouring follicles share a tuft. Phase and colour stay attached
@@ -1227,20 +1232,25 @@ fn groom(n:vec3f, t:f32, seed:f32)->vec3f{
   var gust=side*(sway.x*.82)+up*(.44*wave+.33*sway.y)-f*.24*run;
   var curl=cross(n,grain.xyz);
   var flexibility=smoothstep(.003,.023,pigment.w);
-  var comb=grain.xyz+curl*(.15*tuft+.33*(seed-.5)+.45*follicles.y*(1.22-.36*t)
-      +.17*follicles.z+.20*guard*tuft)
+  let turn=.15*tuft+.33*(seed-.5)+.45*follicles.y*(1.22-.36*t)+.17*follicles.z+.20*guard*tuft;
+  // Preserve the broader changes of length and direction on the saddle.
+  let waveTurn=.225*tuft+.19*(seed-.5)+.68*follicles.y*(1.36-.63*t)+.23*follicles.z+.44*guard*tuft;
+  var comb=grain.xyz+curl*mix(turn,waveTurn,saddle)
     +flexibility*(lay*.48+gust*t*(.49+.53*loft));
   comb-=n*dot(n,comb);
   // Differentiate the actual bent strand including the change of its
   // comb direction with height. Both the shells and ribbons sample T.
-  var dc=gust*flexibility*(.49+.53*loft)-.162*follicles.y*curl;
+  var dc=gust*flexibility*(.49+.53*loft)-mix(.162,.4284,saddle)*follicles.y*curl;
   dc-=n*dot(n,dc);
   var inv=inverseSqrt(.37+dot(comb,comb)*.53);
   comb*=inv;
   dc=inv*(dc-.53*comb*dot(comb,dc));
-  var len=pigment.w*(1.-.24*shortCoat)*(.86+.37*seed+.14*guard)*(.89+.26*density+.123*tuft+.071*wave);
-  var rise=.67+.67*loft+.125*wave+.17*guard+.15*(density-.5);
-  var droop=.37+.26*loft;
+  let soft=(.86+.37*seed+.14*guard)*(.89+.26*density+.123*tuft+.071*wave);
+  let locks=(.61+.54*seed+.29*guard)*(.68+.51*density+.19*tuft+.089*wave);
+  var len=pigment.w*(1.-.24*shortCoat)*mix(soft,locks,saddle);
+  var rise=mix(.67+.67*loft+.125*wave+.17*guard+.15*(density-.5),
+    .6+.63*loft+.17*wave+.32*guard+.22*(density-.5),saddle);
+  var droop=mix(.37+.26*loft,.33+.21*loft,saddle);
   var bend=comb*(.63+.71*t)+dc*t*(.63+.355*t)+side*((seed-.5)*.32)*t;
   // A clamped cubic keeps the root fixed and lets the mid-length flex.
   // Evaluate the derivative for the highlight on the bent tip as well.
@@ -1860,6 +1870,7 @@ var<private> sway:vec4f;
 struct Output {
   @location(6) @interpolate(flat) level:f32,
   @location(7) velvet:f32,
+  @location(8) back:f32,
   @builtin(position) clip:vec4f,
   @location(0) bundle:vec3f,
   @location(1) pos:vec3f,
@@ -1887,11 +1898,12 @@ ${coatFlow}
   pigment*=vec4f(vec3f(1.-.31*wet),1.-.39*wet);
   shell=f32(inst)/view.layers;
   var n=normalize(outward);
-  pos=center+groom(n,shell*.69,.58);
+  saddle=saddleWeight(in_grain.w);
+  pos=center+groom(n,shell*mix(.55,.61,saddle),mix(.58,.63,saddle));
   color=pigment.rgb;
   st=cellUV;
   clip=select(project(pos),lightClip(pos),view.depthPass==1u);
-  return Output(shell,1.-smoothstep(.0035,.011,pigment.w)*smoothstep(.04,.11,grain.w),clip,bundle,pos,norm,color,strand,st);
+  return Output(shell,1.-smoothstep(.0035,.011,pigment.w)*smoothstep(.04,.11,grain.w),saddle,clip,bundle,pos,norm,color,strand,st);
 }
 ${coatLight}
 @fragment fn fs(data:Output)->@location(0) vec4f {
@@ -1917,16 +1929,30 @@ ${coatLight}
   let lock=noise(vec2f(4.3*comb+.55*sin(st.y*1.8),st.y*.89));
   let density=.48*bristle+.24*lock+.16*bunch+.12*bundle.x;
   let loss=.655*shell+.095*rim*rim*shell;
-  let cover=select(smoothstep(-.16,.185,density+.048-loss),1.,shell==0.);
+  let saddleCover=smoothstep(-.06,.085,.42*bristle+.21*bunch+.37*bundle.x
+    -(.11+.57*shell+.21*rim*rim*shell));
+  let cover=select(mix(smoothstep(-.16,.185,density+.048-loss),saddleCover,data.back),1.,shell==0.);
   if(cover<.048){discard;}
   let h=mix(.77*shell,.38+.17*shell,velvet);
   var rgb=hairLight(n,v,strand,color,h,shade(pos+.0034*n));
-  rgb*=.99+mix(.096,.049,velvet)*(bunch-.5)+.125*(bristle-.5)+.19*(lock-.5);
+  let soft=.99+mix(.096,.049,velvet)*(bunch-.5)+.125*(bristle-.5)+.19*(lock-.5);
+  let band=1.01+.15*(bunch-.5)+.085*(bristle-.5)+.16*(bundle.x-.56);
+  rgb*=mix(soft,band,data.back);
+  // The innermost surface carries warm, muted skin pigment. Roots
+  // start under this layer and emerge through the down.
+  if(shell==0.&&view.depthPass==0u&&velvet<.9){
+    let skinTone=.42*color+.58*vec3f(.61,.38,.29);
+    rgb=mix(rgb,skinTone*(.59+.24*max(0.,dot(n,sun))),.68*(1.-velvet));
+  }
   let coat=fog(rgb,length(pos-view.eye));
   if(view.depthPass==2u){return vec4f(finish(coat),cover);}
   return vec4f(linearColor(coat),cover);
 }`,
   locks:`
+@group(0) @binding(8) var<storage,read> surfaceData:array<f32>;
+@group(0) @binding(9) var<storage,read> adjacent:array<vec4u>;
+fn surface3(i:u32)->vec3f{return vec3f(surfaceData[i],surfaceData[i+1u],surfaceData[i+2u]);}
+fn dye(i:u32)->vec4f{return vec4f(surface3(i+9u),surfaceData[i+12u]);}
 struct FurMotion {tip:vec4f, speed:vec4f, last:vec4f, grain:vec4f, breeze:vec4f, rate:vec4f}
 @group(0) @binding(6) var<storage,read> hair:array<FurMotion>;
 var<private> sway:vec4f;
@@ -1952,28 +1978,53 @@ ${coatFlow}
   @builtin(instance_index) inst:u32)->Output {
   var clip:vec4f;
   let vertexIndex=i32(id);
-  center=in_center; outward=in_outward; forward=in_forward; pigment=in_pigment; cellUV=in_cellUV; follicles=in_follicles;
-  let fiber=hair[inst];sway=fiber.tip;grain=fiber.grain;driftTip=fiber.breeze.xyz;
-  let wet=fiber.last.w-1.;
+  forward=in_forward; cellUV=in_cellUV; follicles=in_follicles;
+  // Fixed quasi-uniform coordinates per skin quad. Follow exactly the
+  // same diagonal as skinIndex, including the seam of each ring. New
+  // LOD samples extend the sequence without moving existing follicles.
+  let seq=f32(vertexIndex/8);
+  let patchKey=cellUV+f32(inst)*vec2f(.0153,.0087);
+  let s=vec2f(hash(patchKey+vec2f(.14,.72)),hash(patchKey+vec2f(.39,1.7)));
+  let q=fract(s+seq*vec2f(.754877666,.569840291));
+  let tri=adjacent[inst];
+  let above=q.x+q.y>1.;
+  let uvw=select(q,1.-q,above);
+  let w=vec3f(1.-uvw.x-uvw.y,uvw);
+  let a=select(inst,adjacent[tri.w].y,above);
+  let b=select(tri.y,tri.w,above);
+  let c=select(tri.w,tri.y,above);
+  let ka=22u*a;let kb=22u*b;let kc=22u*c;
+  center=w.x*surface3(ka)+w.y*surface3(kb)+w.z*surface3(kc);
+  outward=w.x*surface3(ka+3u)+w.y*surface3(kb+3u)+w.z*surface3(kc+3u);
+  pigment=w.x*dye(ka)+w.y*dye(kb)+w.z*dye(kc);
+  cellUV+=q;
+  saddle=saddleWeight(in_grain.w);
+  let fa=hair[a];let fb=hair[b];let fc=hair[c];
+  sway=w.x*fa.tip+w.y*fb.tip+w.z*fc.tip;
+  grain=w.x*fa.grain+w.y*fb.grain+w.z*fc.grain;
+  driftTip=w.x*fa.breeze.xyz+w.y*fb.breeze.xyz+w.z*fc.breeze.xyz;
+  let wet=dot(w,vec3f(fa.last.w,fb.last.w,fc.last.w))-1.;
   pigment*=vec4f(vec3f(1.-.31*wet),1.-.39*wet);
-  shell=f32(inst)/view.layers;
   let i=vertexIndex%8;
   let t=f32(i/2)/3.;
   let edge=f32(i%2)*2.-1.;
   let fine=vertexIndex>=40;
   let uv=cellUV+f32(vertexIndex/8)*vec2f(.371,.719);
   let rnd=hash(uv);
-  let n=normalize(outward);
+  let n=normalize(outward+.001*in_outward);
   let right=normalize(cross(n,select(vec3f(0,1,0),vec3f(1,0,0),abs(n.y)>.93)));
   let deviation=hash(uv+vec2f(.15))-.5;
   let bend=hash(uv-vec2f(.37))-.5;
-  let scatter=right*deviation+cross(n,right)*bend;
-  let root=center+n*.0005+scatter*min(.015,pigment.w)*(.95-.32*t);
+  // Sink the root inside the moving skin. No wind or scatter at t=0.
+  let root=center-n*min(.00048,.10*pigment.w);
   var curve=groom(n,t,select(rnd,.24+.74*rnd,fine));
+  let loft=mix(.125,.049,saddle)*smoothstep(.004,.012,pigment.w);
+  curve+=n*pigment.w*loft*t*(2.-t);
+  strand=normalize(strand+n*loft*2.*(1.-t));
   // The base follows the whorl, then separates in an S bend. Keep
   // the local tangent of the curve for the fibre lighting.
   let transverse=normalize(.015*right+cross(n,grain.xyz));
-  let curl=transverse*(.87*deviation+.45*bundle.y)+right*(.43*(rnd-.5));
+  let curl=transverse*(.84*deviation+.36*bundle.y)+right*(.43*(rnd-.5));
   curve+=pigment.w*curl*t*t*(2.9-2.45*t);
   strand=normalize(strand+curl*t*(5.8-7.35*t));
   let toEye=view.eye-root;
@@ -1981,14 +2032,14 @@ ${coatFlow}
   // A subpixel ribbon fades across a one-pixel footprint instead of
   // switching between a bright needle and a gap as the camera moves.
   let pixel=2.*max(.045,dot(-toEye,view.basis[2]))/view.screen;
-  let thick=mix(.00016,.00082,smoothstep(.028,.20,grain.w));
-  let radius=thick*select(1.04,.58,fine)*(.84+.37*rnd)*(.87+.2*bundle.x);
+  let thick=mix(.00016,.00069,smoothstep(.028,.20,grain.w));
+  let radius=thick*select(1.04,.58,fine)*(.84+.37*rnd)*(.79+.24*bundle.x);
   let width=radius*(1.-.93*t*t);
   let aa=width+.5*pixel;
   pos=root+curve+side*edge*aa;
   // Vary light between small groups of neighbours. Decouple the
   // highlight from strand length so a long hair is not always bright.
-  let wisps=.106*sin(uv.x*2.59+sin(uv.y*.64)*1.83)+.084*bend
+  let wisps=.078*sin(uv.x*2.59+sin(uv.y*.64)*1.83)+.084*bend
     +.102*sin(uv.x*1.55+uv.y*.83+.73*sin(uv.y));
   color=pigment.rgb*(.944+.086*rnd+wisps+.115*deviation+.11*(t-.5));
   st=vec2f(edge,t);
@@ -2003,7 +2054,7 @@ ${coatLight}
   var t=st.y;
   let rgb=hairLight(n,v,strand,color,t,shade(pos+.003*n));
   let coverage=1.-smoothstep(.04,1.,abs(st.x));
-  let cover=coverage*(.77-.64*smoothstep(.54,.999,t))*(1.-.45*smoothstep(.85,2.1,fwidth(st.x)));
+  let cover=coverage*(.65-.52*smoothstep(.54,.999,t))*(1.-.45*smoothstep(.85,2.1,fwidth(st.x)));
   return vec4f(linearColor(fog(rgb,length(pos-view.eye))),cover);
 }`,
   spray:`
@@ -2436,7 +2487,62 @@ fn moveDrops(@builtin(global_invocation_id) id:vec3u){
   let slot=atomicAdd(&drawDots.count,1u);
   points[slot]=Dot(vec4f(p,radius),vec4f(a.data.x,opacity,a.data.y,a.data.z),vec4f(v,1.-opacity));
 }
-// One persistent second-order spring per follicle. Previous deformed
+// Sliding skin, anchored to the deforming muscle surface. Couple
+// neighbouring vertices only within a single closed section. Lengths in m.
+struct SkinMotion {last:vec4f, shift:vec4f, velocity:vec4f}
+@group(0) @binding(17) var<storage,read> muscle:array<f32>;
+@group(0) @binding(18) var<storage,read_write> skinMotion:array<SkinMotion>;
+@group(0) @binding(19) var<storage,read> neighbours:array<vec4u>;
+@group(0) @binding(20) var<storage,read_write> dermis:array<f32>;
+fn muscle3(k:u32)->vec3f{return vec3f(muscle[k],muscle[k+1u],muscle[k+2u]);}
+@compute @workgroup_size(64)
+fn drape(@builtin(global_invocation_id) id:vec3u){
+  let i=id.x;if(i>=u32(sim.timing.w)){return;}
+  let k=22u*i;
+  let p=muscle3(k)-sim.dog.xyz;let n=muscle3(k+3u);
+  let region=u32(muscle[k+18u]);let h=anatomy[i].z;
+  // Attach at the skull, paws, tail tip and thin ends of the limb.
+  var slack=0.;
+  if(region==1u){
+    slack=smoothstep(-.17,.14,h)*(1.-smoothstep(.82,1.15,h));
+  }else if(region==3u||region==0u){
+    slack=.84*smoothstep(.04,.24,h)*(1.-smoothstep(.37,.68,h));
+  }
+  var a=skinMotion[i];
+  let dt=min(.067,sim.timing.x);
+  let v=select(vec3f(0.),(p-a.last.xyz)/max(.001,dt),a.last.w>0.&&dt>.0001);
+  let tangent=v-n*dot(v,n);
+  let rest=slack*(-.0043*tangent-.0014*n*dot(v,n))/max(1.,length(v));
+  let w=51.-17.*slack;
+  let steps=max(1,i32(ceil(120.*dt)));let step=dt/f32(steps);
+  var vel=a.velocity.xyz;var shift=a.shift.xyz;
+  for(var j=0;j<steps;j++){
+    vel=(vel+step*w*w*(rest-shift))/(1.+1.62*w*step);
+    shift+=step*vel;
+  }
+  skinMotion[i]=SkinMotion(vec4f(p,1.),vec4f(shift,slack),vec4f(vel,0.));
+}
+fn skinPoint(i:u32)->vec3f{
+  let adj=neighbours[i];let a=skinMotion[i].shift;
+  let around=skinMotion[adj.x].shift.xyz+skinMotion[adj.y].shift.xyz
+    +skinMotion[adj.z].shift.xyz+skinMotion[adj.w].shift.xyz;
+  return muscle3(22u*i)+a.w*(.54*a.xyz+.115*around);
+}
+@compute @workgroup_size(64)
+fn formSkin(@builtin(global_invocation_id) id:vec3u){
+  let i=id.x;if(i>=u32(sim.timing.w)){return;}
+  let k=22u*i;let adj=neighbours[i];
+  let p=skinPoint(i);var n=muscle3(k+3u);
+  if(skinMotion[i].shift.w>0.){
+    let area=cross(skinPoint(adj.y)-skinPoint(adj.x),skinPoint(adj.w)-skinPoint(adj.z));
+    let len=length(area);
+    if(len>1e-7){n=select(-area,area,dot(area,n)>0.)/len;}
+  }
+  dermis[k]=p.x;dermis[k+1u]=p.y;dermis[k+2u]=p.z;
+  dermis[k+3u]=n.x;dermis[k+4u]=n.y;dermis[k+5u]=n.z;
+  for(var j=6u;j<22u;j++){dermis[k+j]=muscle[k+j];}
+}
+// One persistent second-order spring per guide. Previous deformed
 // positions supply the local inertial drag as the dog turns and shakes.
 @compute @workgroup_size(64)
 fn comb(@builtin(global_invocation_id) id:vec3u){
@@ -2473,7 +2579,7 @@ fn comb(@builtin(global_invocation_id) id:vec3u){
     let feather=skirt*(1.-smoothstep(-.77,.28,v));
     let foot=sim.hands[select(2u,3u,leg>0.)];
     let hem=.81*foot.w-.68*foot.z;
-    local=vec3f((.66*u+leg*(.81*flare+.23*hem+.56*feather)+.52*feather*sin(7.7*u+10.3*t+leg))*skirt,
+    local=vec3f((.49*u+leg*(.59*flare+.23*hem+.34*feather)+.38*feather*sin(7.7*u+10.3*t+leg))*skirt,
       -.82-.66*smoothstep(.12,.48,t)+.35*hem*feather,-.23-.55*skirt-.22*feather);
     loft=.15+.59*skirt+.23*feather;
   }else if(region==4){local=vec3f(0.,1.,-.15);}
@@ -3019,15 +3125,18 @@ function muscles(rig){
 // The trunk, four limbs, ruff, skull and pinnae share a streaming mesh.
 const anatomy=new Float32Array(14592*4);
 const skinStride=22,skinData=new Float32Array(14592*skinStride),skinIndex=[];
-const featherRanges=[];
+const featherRanges=[],coatPatches=[],skinLinks=new Uint32Array(14592*4);
 let skinCount=0,skinBuilt=false;
 function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings=0,face=false,blades=null){
   const start=skinCount,rows=(rings.length-1)*subdiv;
-  // Keep the same GPU spring per tuft. Add only fine guard hairs on
-  // the bobtail, haunches and rear leg feathers in the chase view.
+  if(!skinBuilt)coatPatches.push({start,count:columns*rows});
+  // Add guard hairs on the haunches and rear leg feathers in the chase view.
   if(!skinBuilt&&!paint&&(tailRings||(!front&&!trunk))){
-    const count=columns*(1+floor(subdiv*(tailRings?6.5:5.4)));
-    featherRanges.push({start,count});
+    // The tiny tail rings already have many guides per square cm.
+    // Put the extra samples on the wider rump and thigh quads.
+    const skip=tailRings?subdiv*tailRings:0;
+    const end=tailRings?subdiv*7:subdiv*5;
+    featherRanges.push({start:start+skip*columns,count:columns*(end-skip),thigh:!tailRings});
   }
   for(let j=0;j<=rows;j++){
     const h=j/subdiv,i=min(floor(h),rings.length-2),t=h-i;
@@ -3095,19 +3204,23 @@ function loft(rings,trunk,columns,subdiv,front=false,side=0,paint=null,tailRings
           1.06*smooth(.46,.64,ratio)*(1-smooth(.68,.81,ratio))):0;
       // The warm tips of the saddle overlap the cream feathering. Fade
       // the colour across the tail underside before it meets the thighs.
-      const underTail=trunk&&tailRings?.29*tip*smooth(.25,-.94,y):0;
+      const underTail=trunk&&tailRings?.13*tip*smooth(.15,-.95,y):0;
       const light=max(underTail,max(bib,pants)*(1-tip)*(1-.73*ginger));
       const sable=trunk?smooth(.25,.87,y)*(.48+.29*cos(theta*5+ratio*13)+.14*sin(theta*11)):0;
-      const back=(.032+.079*sable)*(1-light)*(1-.44*neck);
+      const back=(.046+.115*sable)*(1-light)*(1-.44*neck);
       const feather=skirt*smooth(.28,-.77,y);
       const mantle=trunk?smooth(.48,.71,ratio)*(1-smooth(.94,1.2,ratio)):0;
-      const length=trunk?.012+.011*hip+.009*mantle+.002*neck+
-        tip*(.008*smooth(-.24,.02,ratio)-.003*smooth(-.17,-.30,ratio)):
-        front?.006:.0045+.012*skirt+.013*feather;
+      const length=trunk?.0105+.0045*hip+.0055*mantle+.001*neck+
+        tip*(.004*smooth(-.24,.02,ratio)-.003*smooth(-.17,-.30,ratio)):
+        front?.006:.0045+.009*skirt+.005*feather;
       // The GPU resolves the brush direction in this moving frame.
       for(let m=0;m<3;m++)skinData[o+15+m]=X[m];
       skinData[o+18]=face?5:trunk?1:breeches?3:paint?4:0;
-      if(!skinBuilt)anatomy.set([x,y,ratio,side],idx*4);
+      if(!skinBuilt){
+        anatomy.set([x,y,ratio,side],idx*4);
+        skinLinks.set([idx+(k?-1:columns-1),idx+(k===columns-1?1-columns:1),
+          idx-(j?columns:0),idx+(j<rows?columns:0)],idx*4);
+      }
       // Immutable follicle map. Warp two overlapping whorls on a closed
       // ring so locks part and rejoin, with no seam around the spine.
       if(!skinBuilt){
@@ -3459,14 +3572,17 @@ async function init(){
   r.hits=s('ripple impulses',256*256*4);
   r.pool=[0,1].map(()=>s('waves',256*256*8));r.rings=fieldView(256);
   // Four stations per fibre. Share the same moving roots and wind at every LOD.
-  const locks=new Uint16Array(Array.from({length:13},(_,n)=>
+  const locks=new Uint16Array(Array.from({length:21},(_,n)=>
     [0,1,2,2,1,3,2,3,4,4,3,5,4,5,6,6,5,7].map(i=>8*n+i)).flat());
   r.lockIndices=buffer('strand indices',locks.byteLength,bufUsage.INDEX,locks);
   r.drops=s('airborne',dotSlots*48);
   r.dots=buffer('spray',dotSlots*48,VERTEX|STORAGE|COPY_SRC);
   r.drawDots=buffer('live spray',16,bufUsage.INDIRECT|STORAGE|COPY_SRC,new Uint32Array([4,0,0,0]));
   r.pads=s('sensors',64);
-  r.skin=buffer('muscle',skinData.byteLength,VERTEX|STORAGE);
+  r.muscle=s('muscle',skinData.byteLength);
+  r.links=s('surface neighbours',skinLinks.byteLength);
+  r.motion=s('skin springs',14592*48);
+  r.skin=buffer('skin',skinData.byteLength,VERTEX|STORAGE|COPY_SRC);
   r.hair=s('follicles',14592*96);
   r.anatomy=s('coat regions',anatomy.byteLength);
   for(let i=0;i<3;i++)downloads.push(buffer('contact samples',64,MAP_READ));
@@ -3482,15 +3598,16 @@ async function init(){
   r.shadow=depthTexture([1024,1024]).createView();bytes+=1024*1024*4;
   const visibility=GPUShaderStage.VERTEX|GPUShaderStage.FRAGMENT;
   const entries=[{buffer:{}},{sampler:{}},{texture:{}},{texture:{sampleType:'depth'}},
-    {texture:{}},{texture:{}},{buffer:{type:'read-only-storage'}},{texture:{}}].map((item,binding)=>
-      ({binding,visibility:binding===6?GPUShaderStage.VERTEX:visibility,...item}));
+    {texture:{}},{texture:{}},{buffer:{type:'read-only-storage'}},{texture:{}},
+    {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}}].map((item,binding)=>
+      ({binding,visibility:binding===6||binding>=8?GPUShaderStage.VERTEX:visibility,...item}));
   const group=device.createBindGroupLayout({entries});
   const drawLayout=device.createPipelineLayout({bindGroupLayouts:[group]});
   const sampler=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',
     minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'});
   const grain=grainField();
   function drawGroup(view,shadow,reflection=grain){
-    const slots=[{buffer:view},sampler,r.track,shadow,grain,r.rings,{buffer:r.hair},reflection];
+    const slots=[{buffer:view},sampler,r.track,shadow,grain,r.rings,{buffer:r.hair},reflection,{buffer:r.skin},{buffer:r.links}];
     return device.createBindGroup({layout:group,entries:slots.map((resource,binding)=>({binding,resource}))});
   }
   sharedGroup=drawGroup(r.view,r.shadow,r.reflected.createView());
@@ -3500,6 +3617,7 @@ async function init(){
   const tasks=[];
   const slots={
     stamp:[0,1,2,6],erode:[0,2,3,4,5],wave:[0,6,7,8,9],feel:[0,3,12],
+    drape:[0,15,17,18],formSkin:[0,17,18,19,20],
     emit:[0,1,10],moveDrops:[0,3,10,11,16],comb:[0,13,14,15]
   };
   for(const [entryPoint,used] of Object.entries(slots)){
@@ -3508,7 +3626,7 @@ async function init(){
         kernels[entryPoint]=p;
         groups[entryPoint]=[0,1].map(i=>{
           const all=[r.params,r.pulses,r.forces,r.sand[i],r.sand[1-i],r.track,r.hits,r.pool[i],r.pool[1-i],
-            r.rings,r.drops,r.dots,r.pads,r.skin,r.hair,r.anatomy,r.drawDots];
+            r.rings,r.drops,r.dots,r.pads,r.skin,r.hair,r.anatomy,r.drawDots,r.muscle,r.motion,r.links,r.skin];
           const entries=used.map(binding=>({binding,resource:[5,9].includes(binding)?all[binding]:{buffer:all[binding]}}));
           return device.createBindGroup({layout:p.getBindGroupLayout(0),entries});
         });
@@ -3530,6 +3648,9 @@ async function init(){
       depthStencil:{depthWriteEnabled:key!=='spray'&&key!=='locks',depthCompare:'less-equal',format:'depth24plus'}};
     tasks.push(device.createRenderPipelineAsync({...options,label:key,fragment:{module,entryPoint:'fs',
       targets:[{format:'rgba16float',blend}]}}).then(p=>pipes[key]=p));
+    if(key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:'outer coat',
+      depthStencil:{...options.depthStencil,depthWriteEnabled:false},
+      fragment:{module,entryPoint:'fs',targets:[{format:'rgba16float',blend}]}}).then(p=>pipes.outer=p));
     if(key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:'mirror coat',
       fragment:{module,entryPoint:'fs',targets:[{format,blend}]}}).then(p=>pipes.mirrorSkin=p));
     if(key==='actor'||key==='skin')tasks.push(device.createRenderPipelineAsync({...options,label:key+'Depth'})
@@ -3640,7 +3761,7 @@ function computeFrame(encoder,r,d){
   const iterations=clamp(round(elapsed*60),1,6);
   const center=[round(d.x/cell),round(d.z/cell)];
   if(resetFields||clock-previousTime>.7){
-    for(const b of [...r.sand,...r.pool,r.forces,r.hits,r.hair,r.drops])encoder.clearBuffer(b);
+    for(const b of [...r.sand,...r.pool,r.forces,r.hits,r.hair,r.motion,r.drops])encoder.clearBuffer(b);
     previousCell=center;resetFields=false;
   }
   const data=new Float32Array([d.x,d.y,d.z,clock,d.vx,d.vz,sin(d.yaw),cos(d.yaw),
@@ -3662,7 +3783,9 @@ function computeFrame(encoder,r,d){
   for(let j=0;j<iterations;j++){
     run('erode',64,64);run('wave',32,32);sideIndex=1-sideIndex;
   }
-  run('moveDrops',dotSlots/64);run('comb',Math.ceil(skinCount/64));run('feel',1);
+  run('moveDrops',dotSlots/64);run('feel',1);
+  const count64=Math.ceil(skinCount/64);
+  run('drape',count64);run('formSkin',count64);run('comb',count64);
   pass.end();
 }
 function renderFrame(seeOcean){
@@ -3692,9 +3815,10 @@ function renderFrame(seeOcean){
   new Uint32Array(data.buffer)[32]=1;q.writeBuffer(r.light,0,data);
   q.writeBuffer(r.parts,0,new Float32Array(smoothParts));
   if(visibleScenery.length)q.writeBuffer(r.objects,0,new Float32Array(visibleScenery));
-  q.writeBuffer(r.skin,0,skinData,0,skinCount*skinStride);
+  q.writeBuffer(r.muscle,0,skinData,0,skinCount*skinStride);
   if(!skinBuilt){
     q.writeBuffer(r.anatomy,0,anatomy);
+    q.writeBuffer(r.links,0,skinLinks);
     const indices=new Uint32Array(skinIndex);
     r.index=buffer('coat indices',indices.byteLength,bufUsage.INDEX,indices);
     skinBuilt=true;
@@ -3716,14 +3840,20 @@ function renderFrame(seeOcean){
   function coat(shadow){
     pass.setPipeline(shadow?pipes.skinDepth:pipes.skin);
     pass.setVertexBuffer(0,r.skin);pass.setIndexBuffer(r.index,'uint32');
-    pass.drawIndexed(skinIndex.length,shadow?1:layers+1);
+    // Only the dense inner shells can occlude the guard hairs. A
+    // nearly transparent outer fragment must not hide the whole strand.
+    const cap=1+floor(layers/3);
+    pass.drawIndexed(skinIndex.length,shadow?1:cap);
     if(!shadow){
+      pass.setPipeline(pipes.outer);
+      pass.drawIndexed(skinIndex.length,layers+1-cap,0,0,cap);
       pass.setPipeline(pipes.locks);pass.setVertexBuffer(0,r.skin);
       pass.setIndexBuffer(r.lockIndices,'uint16');
-      pass.drawIndexed(18*[2,3,5][quality],skinCount);
+      for(const {start,count} of coatPatches)
+        pass.drawIndexed(18*[2,3,5][quality],count,0,0,start);
       const back=cos(cameraYaw(d)-d.yaw),extra=round([2,5,8][quality]*smooth(-.08,.57,back));
-      if(extra>0)for(const {start,count} of featherRanges)
-        pass.drawIndexed(18*extra,count,90,0,start);
+      if(extra>0)for(const {start,count,thigh} of featherRanges)
+        pass.drawIndexed(18*extra*(thigh?2:1),count,90,0,start);
     }
   }
   pass.setBindGroup(0,sunGroup);
