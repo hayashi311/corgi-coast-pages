@@ -20,10 +20,9 @@ canvas,#title,#status{position:fixed;inset:0;width:100%;height:100%;height:100dv
 canvas{cursor:grab;outline:none}canvas:active{cursor:grabbing}
 button{border:0;cursor:pointer;color:inherit;font:inherit;touch-action:manipulation;min-height:44px;padding:0;background:none}
 button:focus-visible{outline:3px solid #ffd083;outline-offset:4px}
-button:active:not(:disabled){transform:scale(.96)}
-#title{background:linear-gradient(90deg,#09243a52,transparent 65%)}
-#menu{position:absolute;top:49%;left:max(27%,calc(env(safe-area-inset-left) + 21%));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
-h1{margin:0;width:min(39vw,76dvh,605px);filter:drop-shadow(0 .033em 0 #12364675) drop-shadow(0 .05em .11em #14304140);font-size:clamp(52px,9vw,140px)}
+button:active{transform:scale(.96)}
+#menu{position:absolute;top:49%;left:max(20%,calc(env(safe-area-inset-left) + 15%));transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
+h1{margin:0;width:min(31vw,68dvh,535px);filter:drop-shadow(0 .033em 0 #12364675) drop-shadow(0 .05em .11em #14304140);font-size:clamp(52px,9vw,140px)}
 .sr{position:absolute;overflow:hidden;clip-path:inset(50%);width:1px;height:1px}
 h1 svg{display:block;width:100%;overflow:visible}
 #actions{margin-top:clamp(14px,4.8dvh,44px);display:grid;gap:clamp(10px,2dvh,20px);width:clamp(194px,18vw,260px)}
@@ -32,24 +31,26 @@ h1 svg{display:block;width:100%;overflow:visible}
 #sound button[aria-pressed=true]{color:var(--ink);background:var(--sun)}
 #sound svg{width:21px;height:21px;fill:currentColor}
 #start,#retry{display:flex;align-items:center;justify-content:center;gap:14px;height:clamp(49px,7.6dvh,70px);background:var(--paper);color:var(--ink);border-radius:90px;font-weight:800;letter-spacing:.14em;padding-left:.14em;font-size:clamp(16px,2.55dvh,22px);box-shadow:0 4px 0 #11354648,0 6px 24px #122f4240;transition:transform .18s,opacity .2s}
-#start:disabled{cursor:default;opacity:.62}
 #start svg{width:1em;height:1em;fill:currentColor}
-@media(hover:hover){#start:enabled:hover,#retry:hover{transform:translateY(-2px)}#sound button[aria-pressed=false]:hover{background:#ffffff1c}}
+@media(hover:hover){#start:hover,#retry:hover{transform:translateY(-2px)}#sound button[aria-pressed=false]:hover{background:#ffffff1c}}
 @media(max-aspect-ratio:11/10){
-  #title{background:linear-gradient(#102b4840,transparent 38%,transparent 63%,#11294057)}
-  #menu{inset:0;transform:none;justify-content:space-between;padding:calc(5dvh + env(safe-area-inset-top)) 0 calc(6dvh + env(safe-area-inset-bottom))}
-  h1{width:min(78vw,58dvh)}
-  #actions{width:clamp(190px,52vw,255px)}
+  #menu{inset:0;transform:none;justify-content:space-between;padding:max(4dvh,env(safe-area-inset-top)) 0 max(4dvh,env(safe-area-inset-bottom))}
+  h1{width:min(68vw,42dvh)}
+  #actions{width:min(94vw,402px);grid-template-columns:1.12fr 1fr;align-items:center;gap:2vw}
+  #sound button{gap:4px;font-size:13px}
 }
-@media(max-height:410px){
+@media(max-height:410px) and (min-aspect-ratio:11/10){
   #actions{margin-top:15px;gap:8px;width:182px}
-  h1{width:min(39vw,calc((100dvh - 146px)*2.8))}
+  h1{width:min(31vw,calc((100dvh - 146px)*2.8))}
   #start{height:45px}
 }
-@media(min-aspect-ratio:11/10) and (max-aspect-ratio:3/2){h1{width:36vw}}
+@media(min-aspect-ratio:11/10) and (max-aspect-ratio:3/2){h1{width:28vw}}
+@media(max-aspect-ratio:11/10) and (max-height:650px){
+  #menu{padding-bottom:max(2dvh,env(safe-area-inset-bottom))}
+}
 @media(max-aspect-ratio:11/10) and (max-height:500px){
-  #menu{padding:3dvh 0 max(3dvh,env(safe-area-inset-bottom))}
-  h1{width:50dvh}
+  #menu{padding-top:3dvh}
+  h1{width:38dvh}
   #actions{margin:0;gap:5px}
 }
 #status{display:flex;align-items:center;justify-content:center;flex-direction:column;text-align:center;background:linear-gradient(#82cce3,#d5eff1 58%,#fff1d5);color:var(--ink);padding:20px}
@@ -82,10 +83,10 @@ h1 svg{display:block;width:100%;overflow:visible}
     </h1>
     <div id="actions">
       <div id="sound" role="group" aria-label="音声">
-        <button id="soundOn" aria-label="音声オン" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9H6L12 4V20L6 15H2Z"/><path d="M15 8Q19 12 15 16M18 5Q25 12 18 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>ON</button>
+        <button id="soundOn" aria-label="音声オン" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9H6L12 4V20L6 15H2Z"/><path d="M15 8Q19 12 15 16M18 5Q25 12 18 19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>ON</button>
         <button id="soundOff" aria-label="音声オフ" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9H6L12 4V20L6 15H2Z"/><path d="M16 9L22 15M22 9L16 15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>OFF</button>
       </div>
-      <button id="start" disabled>START<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 4Q5 1 8 3L19 10Q21 11 19 12L8 19Q5 21 5 18Z"/></svg></button>
+      <button id="start">START<svg viewBox="0 0 22 22" aria-hidden="true"><path d="M5 4Q5 1 8 3L19 10Q21 11 19 12L8 19Q5 21 5 18Z"/></svg></button>
     </div>
   </div>
 </main>
@@ -4346,7 +4347,7 @@ function cameraYaw(d,side=leadRatio(d)){
   const rear=Math.sign(delta)*(.36+.24*Math.tanh((abs(delta)-.36)/.24));
   return heading+mix(delta,rear,smooth(0,1,d.chase));
 }
-function scene(portrait=false){
+function scene(){
   const d=sim,side=leadRatio(d),a=cameraYaw(d,side);
   focus=[d.x,d.y+.242+d.bounce*.028,d.z];
   const x=d.x-d.camDist*sin(a),z=d.z-d.camDist*cos(a);
@@ -4366,13 +4367,12 @@ function scene(portrait=false){
   camera=[x,eyeY,z];
   // Keep pitch independent of the lateral offset, even on narrow screens.
   const aspect=canvas.width/canvas.height;
-  const tall=portrait&&aspect<=1.1;
-  const hy=portrait?(tall?max(.58,.355/aspect):max(.363,.55/aspect)):(.363+.022*d.surf+.18*smooth(0,.65,d.skyPitch))*max(1,mix(1.24,.64,d.chase)/aspect);
+  const hy=(.363+.022*d.surf+.18*smooth(0,.65,d.skyPitch))*max(1,mix(1.24,.64,d.chase)/aspect);
   lens=[hy*aspect,hy];
   // Aim towards the open side of the bend. Normalise by the field of
   // view so the composition also works in a narrow portrait viewport.
-  const offset=d.camDist*(portrait?(tall?.09*lens[0]:.45*lens[0]):side);
-  const lift=portrait?(tall?-.017:.029):(.052+.49*(hy-.363)+.086*d.surf)*d.framing-d.chase*d.lower;
+  const offset=d.camDist*side;
+  const lift=(.052+.49*(hy-.363)+.086*d.surf)*d.framing-d.chase*d.lower;
   const aim=add(focus,[cos(a)*offset,lift,-sin(a)*offset]);
   let front=unit(sub(aim,camera));
   const right=unit(cross(front,up));
@@ -4783,7 +4783,6 @@ function controls(){
   function choose(enabled){
     on.setAttribute('aria-pressed',String(enabled));
     off.setAttribute('aria-pressed',String(!enabled));
-    start.disabled=false;
   }
   on.onclick=()=>choose(true);
   off.onclick=()=>choose(false);
@@ -4792,18 +4791,14 @@ function controls(){
     say('音声を再生できないため、音声オフで開始します');
   }
   start.onclick=()=>{
-    if(!ready||playing||start.disabled)return;
+    if(!ready||playing)return;
+    // The title overlays the live game. Keep the same pose, clock and camera.
     playing=true;
-    // Nothing from the beach portrait, including paw samples in flight,
-    // may affect the first step on the dune.
-    reset();
     $('title').hidden=true;
     canvas.inert=false;canvas.focus({preventScroll:true});
     if(on.getAttribute('aria-pressed')==='true'){
       try{audioStart().catch(silence)}catch{silence()}
     }
-    last=performance.now();budget=0;
-    try{physics();scene()}catch(error){fail(error)}
   };
   function releaseDrag(){
     if(drag?.drive){
@@ -4935,18 +4930,12 @@ function controls(){
   new ResizeObserver(resize).observe(canvas);
   screen.orientation?.addEventListener('change',clearInputs);
 }
-// Stage the waiting dog in the actual surf. Give the lettering room
-// to the left in landscape and above the ears on a tall screen.
-function titleFrame(){
-  Object.assign(sim,{camAngle:-2.55,chase:0,camDist:1.17,camH:.345});
-  scene(true);
-}
 let last=0,budget=0,frameWindow=0,samples=0,headroom=0;
 function tick(ms){
   if(!ready)return;
   requestAnimationFrame(tick);
   if(document.hidden)return;
-  // Keep the idle portrait alive without paying for full-rate gameplay.
+  // Limit idle work until the player starts.
   if(!playing&&ms-last<32)return;
   const step=clamp((ms-last)*.001,0,.125);last=ms;
   try{
@@ -4967,7 +4956,7 @@ function tick(ms){
     audioLead=0;
     while(budget>=dt){physics();budget-=dt;audioLead+=dt}
     audioLead=0;
-    if(canDraw){if(playing)scene();else titleFrame()}
+    if(canDraw)scene();
   }catch(error){fail(error)}
 }
 let failed=false;
@@ -4987,11 +4976,8 @@ function fail(error){
 (async()=>{
   reset();await init();
   if(failed)return;
-  const x=1.68,z=6,yaw=6.7;
-  Object.assign(sim,{x,z,y:terrain(x,z),yaw,follow:yaw,view:3});
-  feet.forEach(f=>f.down=false);feet.forEach(stride);
   for(let i=0;i<48;i++)physics();
-  titleFrame();
+  scene();
   await device.queue.onSubmittedWorkDone();
   if(failed)return;
   controls();clearTimeout(startupLimit);
