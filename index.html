@@ -48,8 +48,8 @@ button:hover{background:#173b461a}
 <div id="notice" role="status"></div>
 </main>
 <dialog id="panel" aria-labelledby="panelTitle"><h2 id="panelTitle">操作と設定</h2>
-<p class="touchHelp">上に滑らせて加速、下に滑らせて減速・停止。左右に動かすと、走行中は曲がり、停止中はその場で向きを変えます。通常より速く走れるのは約2秒です。指を離すとすぐに通常の速さに戻って直進します。ゆっくり進んでいるときはその速さを保ちます。走行中にもう一本の指を添えると砂を滑ります。停止中は指2本で上に滑らせると空を見上げます。</p>
-<p class="keys">上下にドラッグして速度調整、左右で旋回。ダッシュは約2秒。指やキーを離すと早めに通常の速さへ戻ります。停止中もその場で向きを変えられます。Shift＋ドラッグで見回し、停止中に上へドラッグすると空を見上げます。</p>
+<p class="touchHelp">上に滑らせて加速、下に滑らせて減速・停止。左右に動かすと、走行中は曲がり、停止中は小さく踏み出して向きを変えます。通常より速く走れるのは約2秒です。指を離すとすぐに通常の速さに戻って直進します。ゆっくり進んでいるときはその速さを保ちます。走行中にもう一本の指を添えると砂を滑ります。停止中は指2本で上に滑らせると空を見上げます。</p>
+<p class="keys">上下にドラッグして速度調整、左右で旋回。ダッシュは約2秒。指やキーを離すと早めに通常の速さへ戻ります。停止中は小さく踏み出して向きを変えます。Shift＋ドラッグで見回し、停止中に上へドラッグすると空を見上げます。</p>
 <p class="keys">W / S　加速・減速　　A / D　旋回<br>Enter　停止・再開　　Space　滑る<br>C　視点　　P　おまかせ　　R　最初から</p>
 <div class="options">
 <button id="sound" aria-pressed="false">音　オフ</button>
@@ -434,17 +434,28 @@ function brace(f,i){
 function turnOnSpot(d,stick){
   const queued=d.swivel;
   if(!d.pivot&&(stick||queued)){
-    d.pivot={pair:(stick||queued)>0?1:0,time:0,duration:0};
+    d.pivot={pair:(stick||queued)>0?1:0,time:0,duration:0,age:0};
   }
-  if(!d.pivot)return;
-  let angle=d.turn*dt;
+  const p=d.pivot;
+  if(!p)return;
+  // The muzzle picks the new line before the chest and feet catch up.
+  // Keep the unspent part of a short touch flick during anticipation.
+  p.aim=stick||clamp(queued*6,-1,1);
+  p.age+=dt;
+  const onset=smooth(.008,.107,p.age);
+  let angle=d.turn*dt*onset;
   if(queued){
-    const request=clamp(queued,-2.1*dt,2.1*dt);
+    const request=clamp(queued,-2.1*dt*onset,2.1*dt*onset);
     if(angle*queued<0||abs(request)>abs(angle))angle=request;
     d.swivel=abs(angle)>=abs(queued)?0:queued-angle;
   }
+  // Walk a small arc in either direction without latching the throttle.
+  const mid=d.yaw+.5*angle;
+  const advance=turnRadius*abs(angle);
+  d.x+=advance*sin(mid);d.z+=advance*cos(mid);
   d.yaw+=angle;
 }
+const turnRadius=.14;
 // Swing only one diagonal at a time. Plant in world space and anticipate
 // the next support interval, so the legs never wind up around the body.
 function pivotSteps(d){
@@ -466,12 +477,14 @@ function pivotSteps(d){
       return;
     }
     p.time=0;
-    p.duration=mix(.185,.134,smooth(.25,1.9,abs(d.turn)));
-    for(const f of feet){f.startX=f.x-d.x;f.startZ=f.z-d.z}
+    p.duration=mix(.173,.119,smooth(.25,1.9,abs(d.turn)));
+    for(const f of feet){f.startX=f.x;f.startZ=f.z}
   }
   p.time+=dt;
   const t=clamp(p.time/p.duration);
-  const lead=clamp(.067*d.turn,-.13,.13);
+  const lead=clamp(.059*d.turn,-.12,.12);
+  const ahead=turnRadius*abs(lead);
+  const cx=d.x+ahead*sin(d.yaw+.5*lead),cz=d.z+ahead*cos(d.yaw+.5*lead);
   for(let i=0;i<4;i++){
     const f=feet[i];
     f.approach=0;
@@ -481,9 +494,9 @@ function pivotSteps(d){
       continue;
     }
     const [x,z]=stepTarget(f,0,0,d.yaw+lead);
-    const span=hypot(x-f.startX,z-f.startZ);
-    f.x=d.x+mix(f.startX,x,ease(t));
-    f.z=d.z+mix(f.startZ,z,ease(t));
+    const span=hypot(cx+x-f.startX,cz+z-f.startZ);
+    f.x=mix(f.startX,cx+x,ease(t));
+    f.z=mix(f.startZ,cz+z,ease(t));
     const lift=(.010+.020*smooth(.015,.088,span))*sin(PI*t);
     touch(f,t===1,t===1?0:lift/pawLift(f),.21+.12*smooth(.02,.09,span),0,false);
   }
@@ -2153,6 +2166,26 @@ ${coatFlow}
 }
 ${coatLight}
 @fragment fn fs(data:Output)->@location(0) vec4f{return shadeCoat(data);}
+fn padPattern(sole:vec3f,row:f32)->vec4f{
+  // Four oval digital pads sit in an arc above the gently lobed palm.
+  // The pale gaps are the underlying short coat, not a painted outline.
+  let u=sole.x;let x=abs(u);
+  let fore=length(vec2f((x-.246)/.196,(row-4.13+.32*(x-.24))/.55));
+  let outer=length(vec2f((x-.699)/.176,(row-3.68+1.13*(x-.69))/.48));
+  let palm=length(vec2f(u/clamp(.55-.20*(row-2.12),.28,.60),(row-2.24+.34*x)/.83))
+    -.095*cos(15.*x)*(1.-smoothstep(1.,2.,row));
+  let uv=vec2f(2.42*u,row);
+  let coord=mat2x2f(.85,.53,-.53,.85)*uv+sole.z*vec2f(1.97,4.92);
+  let warp=vec2f(noise(1.93*coord),noise(2.13*coord+3.))-.5;
+  let pores=noise(7.8*coord);
+  let d=min(palm,min(fore,outer))+.086*(pores-.5);
+  let pigmentMix=noise(.89*coord+.56*warp)+.28*noise(2.16*coord)+.074*pores;
+  // Balance each paw's fixed noise patch over the pad area only.
+  let cutoff=vec4f(.824,.985,.909,.937)[u32(round(sole.z))-1u];
+  let pink=smoothstep(cutoff-.075,cutoff+.075,pigmentMix);
+  let cover=(1.-smoothstep(.74,1.16,d))*smoothstep(.24,.55,sole.y);
+  return vec4f(d,pores,pink,cover);
+}
 fn shadeCoat(data:Output)->vec4f {
   fragCoord=data.clip;
   bundle=data.bundle; pos=data.pos; norm=data.norm; color=data.color; strand=data.strand; st=data.st;
@@ -2195,25 +2228,13 @@ fn shadeCoat(data:Output)->vec4f {
     rgb=mix(rgb,skinTone*(.59+.24*max(0.,dot(n,sun))),.68*(1.-velvet));
   }
   if(data.sole.y>.24){
-    // Four oval digital pads sit in an arc above the gently lobed palm.
-    // The pale gaps are the underlying short coat, not a painted outline.
-    let u=data.sole.x;let x=abs(u);let row=st.y*.5;
-    let fore=length(vec2f((x-.246)/.196,(row-4.13+.32*(x-.24))/.55));
-    let outer=length(vec2f((x-.699)/.176,(row-3.68+1.13*(x-.69))/.48));
-    let palm=length(vec2f(u/clamp(.55-.20*(row-2.12),.28,.60),(row-2.24+.34*x)/.83))
-      -.095*cos(15.*x)*(1.-smoothstep(1.,2.,row));
-    let uv=vec2f(2.42*u,row);
-    let coord=mat2x2f(.85,.53,-.53,.85)*uv+data.sole.z*vec2f(1.97,4.92);
-    let warp=vec2f(noise(1.93*coord),noise(2.13*coord+3.))-.5;
-    let pores=noise(7.8*coord);
-    let d=min(palm,min(fore,outer))+.086*(pores-.5);
-    let pigmentMix=noise(.89*coord+.56*warp)+.28*noise(2.16*coord)+.074*pores;
-    let pink=smoothstep(.54,.735,pigmentMix);
+    let pattern=padPattern(data.sole,st.y*.5);
+    let d=pattern.x;let pores=pattern.y;let pink=pattern.z;
     let pad=mix(vec3f(.356,.298,.288),vec3f(.936,.60,.566),pink);
     let light=.73+.23*sat(.4+.6*dot(n,sun))+.085*pores;
     let glint=fresnel(.046,sat(dot(n,v)))*.12;
     let skin=pad*(light-.14*smoothstep(.48,1.,d))+vec3f(glint);
-    rgb=mix(rgb,skin,(1.-smoothstep(.74,1.16,d))*smoothstep(.24,.55,data.sole.y));
+    rgb=mix(rgb,skin,pattern.w);
   }
   let coat=fog(rgb,length(pos-view.eye));
   if(view.depthPass==2u){return vec4f(finish(coat),cover);}
@@ -2339,6 +2360,7 @@ struct Output {
   @location(0) attr:vec4f,
   @location(1) light:vec3f,
   @location(2) pointUV:vec2f,
+  @location(3) sandFade:f32,
 }
 
 var<private> point: vec3f;
@@ -2348,6 +2370,11 @@ var<private> attr: vec4f;
 var<private> light: vec3f;
 var<private> pointUV: vec2f;
 
+// Return grain diameter in pixels, sand opacity and specular weight.
+fn airborneGrain(size:f32,depth:f32)->vec3f{
+  let fade=smoothstep(.31,.68,depth);
+  return vec3f(clamp(size,1.2,2.15),fade,fade*(1.-smoothstep(1.45,2.65,size)));
+}
 @vertex fn vs(@location(0) in_point:vec3f,
   @location(1) in_details:vec4f,
   @location(2) in_seed:f32,
@@ -2370,19 +2397,30 @@ var<private> pointUV: vec2f;
     let align=abs(dot(facet,bisector(-ray)));
     glint=lit*(.42+.58*back)*pow(align,54.);
   }
-  light=vec3f(lit,back,glint);
   let size=details.x*view.screen/max(.075,clip.w);
-  var pointSize=clamp(size,1.2,4.4);
+  // Sand near the lens should disappear before a grain reads as a
+  // luminous disc. Fade after the lifetime curve so it cannot saturate.
+  let grain=airborneGrain(size,clip.w);
+  let sandFade=grain.y;
+  var pointSize=grain.x;
   if(details.y<-.5){pointSize=clamp(size,1.6,46.);}
-  if(details.y==1.){pointSize=clamp(size,2.,138.);}
-  if(details.y==2.){pointSize=clamp(size,1.4,13.);}
-  if(details.y==3.){pointSize=clamp(size,3.,31.);}
+  if(details.y==0.){glint*=grain.z;}
+  if(details.y==1.){pointSize=clamp(size,2.,94.);}
+  if(details.y==2.){pointSize=clamp(size,1.4,8.);}
+  if(details.y==3.){pointSize=clamp(size,3.,24.);}
+  light=vec3f(lit,back,glint);
   attr=vec4f(details.yzw,seed);
   attr.y*=smoothstep(.065,.36,clip.w)*smoothstep(0.,.12,1.-details.z);
   let offset=array<vec2f,4>(vec2f(-1,-1),vec2f(1,-1),vec2f(-1,1),vec2f(1,1))[id];
   // Align a spray fan with the projected trajectory. Its width grows
   // after release. Single grains get only a sub-frame streak.
   var extent=offset*pointSize;
+  if(details.y==1.){
+    // Wind-stretched wisps. Suppress oversized puffs crossing the dog.
+    extent.y*=.51+.24*seed;
+    extent.x+=extent.y*(seed-.5)*.67;
+    attr.y*=1.-smoothstep(.15,.36,size/view.viewport.y);
+  }
   if(details.y==3.||details.y==0.){
     let vel=trajectory.xyz*view.basis;
     let travel=vel.xy-clip.xy*view.lens*(vel.z/max(.075,clip.w));
@@ -2394,9 +2432,11 @@ var<private> pointUV: vec2f;
       extent+=axis*dot(axis,offset)*streak;
     }
   }
+  // A zero-alpha quad would still overwrite the optical material ID.
+  if(details.y>=0.&&sandFade*attr.y<.001){extent=vec2f(0.);}
   clip+=vec4f(extent*clip.w/view.viewport,0.,0.);
   pointUV=offset*vec2f(.5,-.5)+vec2f(.5);
-  return Output(clip,attr,light,pointUV);
+  return Output(clip,attr,light,pointUV,sandFade);
 }
 
 @fragment fn fs(data:Output)->@location(0) vec4f {
@@ -2418,20 +2458,22 @@ var<private> pointUV: vec2f;
     let edge=waterFresnel(sqrt(1.-r));
     return vec4f(linearColor(white*(.89+.16*light.y)+fleck+.36*glint+edge),alpha*smoothstep(0.,.61,attr.y));
   }else if(attr.x>.5&&attr.x<1.5){
-    let uv=pointUV*.277+vec2f(seed,-seed)+vec2f(.068*attr.y,.015*view.time);
+    let uv=pointUV*.178+vec2f(seed,-seed)+vec2f(.048*attr.y,.013*view.time);
     let cloud=textureSample(grainMap,repeatLinear,uv);
-    let a=(1.-r)*smoothstep(.31,.74,cloud.r+.13*cloud.g)*(.135+.155*light.y)*attr.y;
-    let tint=mix(vec3f(.492,.375,.276),vec3f(1.,.841,.615),light.x);
+    let wisps=smoothstep(.415,.68,cloud.r+.23*cloud.g-.21*r);
+    let a=wisps*(1.-r)*(.083+.047*light.y)*attr.y*data.sandFade;
+    let tint=mix(vec3f(.492,.375,.276),vec3f(.864,.701,.514),light.x);
+    if(a<.002){discard;}
     return vec4f(linearColor(tint),a);
   }else{
     let albedo=mix(vec3f(.43,.291,.19),vec3f(.92,.756,.544),seed)*(1.-.26*attr.z);
-    let fade=smoothstep(0.,.25,attr.y);
+    let fade=smoothstep(0.,.25,attr.y)*data.sandFade;
     if(attr.x>2.5){
       // One ballistic path for a small spreading fan. Cell centres stay
       // attached to it as it opens, so sparkle does not turn into noise.
       let g=textureSampleLevel(grainMap,repeatLinear,vec2f(seed,-seed)+.038*q,0.);
       let bits=smoothstep(.653,.84,g.b+.13*(g.r-.5)-.117*r);
-      let sparkle=smoothstep(.68,.85,g.a)*light.x;
+      let sparkle=smoothstep(.68,.85,g.a)*light.x*data.sandFade;
       let c=albedo*(.57+.54*light.x+.17*light.y)+vec3f(1.,.82,.55)*sparkle;
       return vec4f(linearColor(c),bits*(1.-r*r)*fade*(.39+.61*attr.y));
     }
@@ -3040,8 +3082,8 @@ function orient(d,wave,runAmt){
   spring('eyeLift',a.y*(.043+.082*interest),49,.88);
   const sideSpeed=d.vx*cos(d.yaw)-d.vz*sin(d.yaw);
   const path=atan2(sideSpeed,max(.55,d.speed));
-  const travel=(d.pivot?.057:.026)*steer+.042*path*running;
-  spring('gaze',travel+.059*glance+curiosity*bias,25,.88);
+  const travel=d.pivot ? .154*d.pivot.aim+.037*steer : .026*steer+.042*path*running;
+  spring('gaze',travel+.059*glance+curiosity*bias,d.pivot?39:25,.88);
   const brace=.17*runAmt+.16*d.slide+.22*d.compression;
   const pullL=spring('pullL',brace+max(0,d.gaze),16,.79);
   const pullR=spring('pullR',brace+max(0,-d.gaze),16,.79);
