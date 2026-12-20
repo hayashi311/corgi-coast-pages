@@ -48,8 +48,8 @@ button:hover{background:#173b461a}
 <div id="notice" role="status"></div>
 </main>
 <dialog id="panel" aria-labelledby="panelTitle"><h2 id="panelTitle">操作と設定</h2>
-<p class="touchHelp">上に滑らせて加速、下に滑らせて減速・停止。左右に動かすと、走行中は曲がり、停止中はその場で向きを変えます。通常より速く走れるのは約2秒です。指を離すとすぐに通常の速さに戻って直進します。ゆっくり進んでいるときはその速さを保ちます。走行中にもう一本の指を添えると砂を滑ります。</p>
-<p class="keys">上下にドラッグして速度調整、左右で旋回。ダッシュは約2秒。指やキーを離すと早めに通常の速さへ戻ります。停止中もその場で向きを変えられます。Shift＋ドラッグで見回します。</p>
+<p class="touchHelp">上に滑らせて加速、下に滑らせて減速・停止。左右に動かすと、走行中は曲がり、停止中はその場で向きを変えます。通常より速く走れるのは約2秒です。指を離すとすぐに通常の速さに戻って直進します。ゆっくり進んでいるときはその速さを保ちます。走行中にもう一本の指を添えると砂を滑ります。停止中は指2本で上に滑らせると空を見上げます。</p>
+<p class="keys">上下にドラッグして速度調整、左右で旋回。ダッシュは約2秒。指やキーを離すと早めに通常の速さへ戻ります。停止中もその場で向きを変えられます。Shift＋ドラッグで見回し、停止中に上へドラッグすると空を見上げます。</p>
 <p class="keys">W / S　加速・減速　　A / D　旋回<br>Enter　停止・再開　　Space　滑る<br>C　視点　　P　おまかせ　　R　最初から</p>
 <div class="options">
 <button id="sound" aria-pressed="false">音　オフ</button>
@@ -301,7 +301,7 @@ function reset(){
     roll:0,pitch:0,gaze:0,neckBase:0,neckMid:0,atlasYaw:0,reach:0,nod:0,neckSway:0,neckRise:0,pullL:0,pullR:0,
     aimL:0,aimR:0,pinL:0,pinR:0,rimL:0,rimR:0,prickL:0,prickR:0,drawL:0,drawR:0,phase:0,go:false,bend:0,bendStart:0,slide:0,ears:0,
     bounce:0,skid:0,view:1,orbit:0,lift:0,follow:heading,
-    chase:1,framing:.28,camAngle:0,camDist:1.18,camH:.50,
+    chase:1,framing:.28,skyPitch:0,camAngle:0,camDist:1.18,camH:.50,
     pursuit:0,waterClose:0,lookAhead:0,surfArc:0,lower:0,panRate:0,gradeView:0,edgeEase:0,breath:restingBreath(),
     attention:attention(),eyePan:0,eyeLift:0,
     soak:0,depth:0,outTime:0,drenched:false,shakeAge:3,shakePower:0,shakeHead:0,shakeChest:0,shakeHip:0};
@@ -857,6 +857,10 @@ function followDog(d,slopeX=0,slopeZ=0){
   const run=smooth(.18,2.8,d.speed),dash=smooth(3.2,5.1,d.speed);
   d.chase=mix(d.chase,chase,dt*6.5);
   const ease=rate=>1-exp(-dt*rate);
+  // The look-up is held only while stopped. Ease out on release or launch.
+  const skyTarget=d.go?0:(drag?.skyPitch||0);
+  d.skyPitch=mix(d.skyPitch,skyTarget,ease(9));
+  if(!skyTarget&&d.skyPitch<.0001)d.skyPitch=0;
   // A single lag defines both the rear arc and which side needs room.
   // Short taps barely move the aim. The sign is also valid across +/-pi.
   const gap=wrap(d.yaw-d.follow);
@@ -938,6 +942,186 @@ fn sand(p:vec2f)->f32{
   return bottomAt(x,z,d)+smoothstep(2.1,8.5,d)*
     (ridge+high+.86+smoothstep(7.,36.,x)*1.77+hollow+smoothstep(41.,58.,x)*distant);
 }`;
+const marineAir=`
+// Isaro, MarineAtmosphere.h and Clouds.metal. Linear sky radiance.
+// A single light direction drives the sky, cloud bake, coat and sea.
+const sun=normalize(vec3f(-.91,.517,-.154));
+fn warmth()->f32{return 1.-smoothstep(.08,.68,sun.y);}
+fn marineHorizon(ray:vec3f)->vec3f{
+  let azimuth=dot(ray.xz,sun.xz)*inverseSqrt(max(.001,dot(ray.xz,ray.xz)*dot(sun.xz,sun.xz)));
+  let forward=smoothstep(-.24,.98,azimuth);
+  let cool=mix(vec3f(.59,.75,.83),vec3f(.64,.72,.76),warmth());
+  let ivory=mix(vec3f(.79,.84,.83),vec3f(1.,.78,.56),warmth());
+  return mix(cool,ivory,forward*(1.-.65*sun.y));
+}
+fn marineTransmission(distanceM:f32,eyeHeight:f32,subjectHeight:f32,humidity:f32)->f32{
+  let h=max(vec2f(eyeHeight,subjectHeight),vec2f(0.))/1450.;
+  let dz=abs(h.x-h.y);
+  let mean=select((1.-exp(-dz))/max(.00001,dz),1.-dz*(.5-dz/6.),dz<.025);
+  let column=exp(-min(h.x,h.y))*mean;
+  let extinction=mix(1./69000.,1./16500.,smoothstep(.48,.92,humidity));
+  return exp(-distanceM*column*extinction);
+}
+fn skyGradient(elevation:f32,horizon:vec3f)->vec3f{
+  let h=saturate(elevation);let w=warmth();
+  let zenith=mix(vec3f(.038,.145,.393),vec3f(.108,.234,.436),w);
+  let blue=mix(vec3f(.155,.354,.639),vec3f(.38,.413,.483),w);
+  let clear=mix(blue,zenith,1.-exp(-2.65*h));
+  return mix(clear,horizon,exp(-h*mix(10.8,5.2,w)));
+}
+fn openSky(ray:vec3f)->vec3f{
+  let sky=skyGradient(ray.y,marineHorizon(ray));
+  let along=saturate(dot(ray,sun));
+  return sky+vec3f(1.,.78,.49)*pow(along,18.)*mix(.16,.42,warmth())
+    +vec3f(1.,.86,.61)*(.55*pow(along,350.)+2.1*smoothstep(.99984,.99996,along));
+}
+`;
+const skyBake=marineAir+`
+// The weather grid is replaced by a fixed patch of coastal cumulus.
+// Bake Isaro's periodic noise and directional light/transmission once.
+@group(0) @binding(0) var voxels:texture_storage_3d<rgba8unorm,write>;
+@group(0) @binding(1) var clouds:texture_storage_2d<rgba8unorm,write>;
+@group(0) @binding(2) var weather:texture_3d<f32>;
+@group(0) @binding(3) var wrapLinear:sampler;
+fn scramble(k:u32)->u32{
+  var n=k;n^=n>>16u;n*=0x7feb352du;n^=n>>15u;n*=0x846ca68bu;
+  return n^(n>>16u);
+}
+fn random01(n:u32)->f32{return f32(scramble(n)>>8u)/16777216.;}
+fn lattice(p:vec3i,size:i32)->u32{
+  let a=vec3u(p&vec3i(size-1));
+  return scramble((a.x*1597334677u)^(a.y*3812015801u)^(a.z*2798796415u));
+}
+fn valueNoise(p:vec3f,size:i32)->f32{
+  let i=vec3i(floor(p));let u=fract(p);let f=u*u*(3.-2.*u);
+  var v:array<f32,4>;
+  for(var j=0;j<4;j++){
+    let at=i+vec3i(0,j%2,j/2);
+    v[j]=mix(random01(lattice(at,size)),random01(lattice(at+vec3i(1,0,0),size)),f.x);
+  }
+  return mix(mix(v[0],v[1],f.y),mix(v[2],v[3],f.y),f.z);
+}
+fn cells(p:vec3f,size:i32)->f32{
+  let i=vec3i(floor(p));var best=5.;
+  for(var j=0;j<27;j++){
+    let offset=vec3i(j%3,(j/3)%3,j/9)-1;
+    let key=lattice(i+offset,size);
+    let c=.14+.72*vec3f(random01(key),random01(key+1u),random01(key+2u));
+    let d=vec3f(offset)+c-fract(p);
+    best=min(best,dot(d,d));
+  }
+  return 1.-saturate(sqrt(best));
+}
+@compute @workgroup_size(4,4,4)
+fn bakeNoise(@builtin(global_invocation_id) i:vec3u){
+  let p=(vec3f(i)+.5)/vec3f(textureDimensions(voxels));
+  let fb=.57*valueNoise(p*4.,4)+.29*valueNoise(p*8.,8)+.14*valueNoise(p*16.,16);
+  textureStore(voxels,i,vec4f(fb,cells(p*4.,4),cells(p*8.,8),cells(p*16.,16)));
+}
+fn cloudNoise(p:vec3f)->vec4f{return textureSampleLevel(weather,wrapLinear,p,0.);}
+fn cloudLattice(p:vec3f)->vec3f{
+  let basis=mat3x3f(vec3f(.8,0,-.6),vec3f(.18,1.24,.07),vec3f(.6,0,.8));
+  return mat3x3f(vec3f(.8,.48,-.36),vec3f(-.6,.64,-.48),vec3f(0.,.6,.8))*basis*p;
+}
+fn distantCloudForm(water:f32,p:vec3f,unresolved:f32)->vec2f{
+  let uv=cloudLattice(p)/2330.;
+  let shape=cloudNoise(uv);
+  let rim=clamp(.40+dot(.5-shape,vec4f(.18,.79,.47,.23)),.13,.80);
+  let curl=cloudNoise(uv*3.17+vec3f(.17,.73,.31)).gba-.5;
+  let fringe=dot(curl,vec3f(1.,.54,.32));
+  let threshold=mix(clamp(rim+.435*fringe,.13,.80),.35,unresolved*.87);
+  let rho=smoothstep(threshold,.97,water);
+  if(rho<=.0001){return vec2f(0.,1.);}
+  let other=cloudNoise(uv+cloudLattice(sun)*(155./2330.));
+  let relief=.96+dot(shape.gba-other.gba,vec3f(1.32,.92,.53))-.47*fringe;
+  return vec2f(rho,mix(clamp(relief,.38,1.38),.94,unresolved*.54));
+}
+fn flightCloudLight(water:f32,direct:f32,skyExposure:f32,sunColor:vec3f,sunward:f32,detail:f32)->vec3f{
+  let sky=mix(vec3f(.052,.081,.133),vec3f(.312,.385,.498),skyExposure);
+  let silver=sunward*direct*(.18+.84*(1.-water));
+  let scattered=.020+.136*sqrt(direct);
+  let rim=direct*(1.-water)*sunward;
+  let lit=sky+sunColor*(scattered+(.81*direct+silver)*mix(1.,detail,.87))
+    +vec3f(.037,.042,.048)*skyExposure*(1.-direct)+vec3f(.10,.058,.026)*rim;
+  let peak=max(lit.r,max(lit.g,lit.b));let over=max(0.,peak-.76);
+  return lit*((peak-over+over/(1.+2.25*over))/max(.001,peak));
+}
+fn cloudWater(p:vec3f)->f32{
+  let h=(p.y-720.)/1480.;
+  let q=(p.xz+vec2f(120.,-350.)*h)/11700.;
+  let n=cloudNoise(vec3f(q.x,.33+.038*h,q.y));
+  let small=cloudNoise(vec3f(q.x,.68,q.y)*2.9);
+  let cover=.52*n.r+.24*n.g+.24*small.g+.046*(n.b-.5);
+  // Vary condensation height and the cap with each broad updraft.
+  let cap=.57+.58*n.r;
+  let level=h+.085*(n.a-.46)+.045*(small.r-.5);
+  let profile=smoothstep(.053,.137,level)*(1.-smoothstep(.225,cap,level));
+  return smoothstep(.497,.705,cover)*profile;
+}
+// Integrate the depth moment and the sunlight entering translucent edges.
+// Align sampler radii across adjacent rays. Spacing grows with range,
+// so an oblique ray does not jump to a new set of altitude slices.
+@compute @workgroup_size(8,8)
+fn bakeBanks(@builtin(global_invocation_id) i:vec3u){
+  let uv=(vec2f(i.xy)+.5)/vec2f(textureDimensions(clouds));
+  let a=6.2831853*(uv.x-.5);
+  let b=1.57079633*uv.y*uv.y;
+  let ray=vec3f(sin(a)*cos(b),sin(b),cos(a)*cos(b));
+  let lo=720./max(.001,ray.y);let hi=min(48000.,2230./max(.001,ray.y));
+  let step=.010;
+  var range=pow(1.+step,ceil(log(lo+900.)/log(1.+step)))-900.;
+  let sunward=pow(saturate(dot(ray,sun)),7.);
+  let tint=mix(vec3f(1.,.65,.38),vec3f(1.,.965,.89),smoothstep(.09,.75,sun.y));
+  var total=vec3f(0.);var moment=0.;var trans=1.;var sunlit=0.;
+  for(var k=0;k<196;k++){
+    let dist=range;
+    if(dist>=hi){break;}
+    let ds=step*(dist+900.);
+    range+=ds;
+    let p=ray*dist;
+    let water=cloudWater(p);
+    if(water<.13){continue;}
+    let form=distantCloudForm(water,p,smoothstep(17500.,42500.,dist));
+    if(form.x<.0001){continue;}
+    let occlusion=cloudWater(p+sun*160.)+.78*cloudWater(p+sun*430.)+.48*cloudWater(p+sun*850.);
+    let direct=exp(-1.05*occlusion);
+    let diffuse=exp(-1.32*cloudWater(p+vec3f(0.,390.,0.)));
+    let light=flightCloudLight(water,direct,diffuse,tint,sunward,form.y);
+    let extinction=exp(-ds*form.x*.019*(1.-smoothstep(13500.,35000.,dist)));
+    let weight=trans*(1.-extinction);
+    sunlit+=weight*direct;total+=weight*light;moment+=weight*dist;
+    trans*=extinction;
+    if(trans<.009){break;}
+  }
+  total+=tint*(2.8*sunward*sunward*sunlit*trans)*max(1.-total,vec3f(0.));
+  let dist=moment/max(.00001,1.-trans);
+  let clarity=marineTransmission(dist,0.,ray.y*dist,.66);
+  total=mix(marineHorizon(ray)*(1.-trans),total,clarity);
+  textureStore(clouds,i.xy,vec4f(total,trans));
+}
+`;
+async function bakeSky(r){
+  const module=device.createShaderModule({label:'Isaro coastal atmosphere',code:skyBake});
+  const [noise,banks]=await Promise.all(['bakeNoise','bakeBanks'].map(entryPoint=>
+    device.createComputePipelineAsync({layout:'auto',compute:{module,entryPoint},label:entryPoint})));
+  const usage=GPUTextureUsage.STORAGE_BINDING|GPUTextureUsage.TEXTURE_BINDING;
+  const volume=device.createTexture({label:'periodic weather',dimension:'3d',size:[64,64,64],format:'rgba8unorm',usage});
+  const sky=device.createTexture({label:'cloud light and transmission',size:[2560,768],format:'rgba8unorm',usage});
+  bytes+=4*(64**3+sky.width*sky.height);
+  r.weather=volume.createView();r.sky=sky.createView();
+  const wrap=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',addressModeW:'repeat',
+    minFilter:'linear',magFilter:'linear'});
+  const encoder=device.createCommandEncoder();
+  function dispatch(pipe,entries,x,y,z){
+    const group=device.createBindGroup({layout:pipe.getBindGroupLayout(0),entries});
+    const pass=encoder.beginComputePass();
+    pass.setPipeline(pipe);pass.setBindGroup(0,group);pass.dispatchWorkgroups(x,y,z);pass.end();
+  }
+  dispatch(noise,[{binding:0,resource:r.weather}],16,16,16);
+  dispatch(banks,[{binding:1,resource:r.sky},{binding:2,resource:r.weather},{binding:3,resource:wrap}],
+    sky.width/8,sky.height/8,1);
+  device.queue.submit([encoder.finish()]);
+}
 const shared=`
 diagnostic(off, derivative_uniformity);
 struct View {
@@ -962,8 +1146,7 @@ fn lightClip(p:vec3f)->vec4f{
   let v=shadeCoord(p);
   return vec4f(v.x,-v.y,v.z*.5+.5,1.);
 }
-// Low sun over the sea, just to the right of the first descent.
-const sun=normalize(vec3f(-.91,.517,-.154));
+${marineAir}
 const lightX=normalize(vec3f(sun.z,0.,-sun.x));
 fn shadeCoord(p:vec3f)->vec3f{
   var v=p-view.dog;
@@ -1030,19 +1213,39 @@ fn forwardMist(ray:vec3f)->f32{
   let mu=clamp(dot(ray,sun),-1.,1.);
   return .106/pow(max(.074,1.51-1.43*mu),1.43);
 }
+@group(0) @binding(12) var skyBanks:texture_2d<f32>;
+@group(0) @binding(13) var skyNoise:texture_3d<f32>;
 fn airHaze(ray:vec3f)->vec3f{
-  let mu=dot(sun,ray);
-  return vec3f(.48,.635,.764)+vec3f(.04,.062,.087)*mu*mu
-    +vec3f(.87,.649,.414)*forwardMist(ray);
+  return sqrt(marineHorizon(ray));
 }
-fn atmosphere(d:vec3f)->vec3f{
-  var h=max(d.y,0.);
-  var g=max(0.,dot(sun,d));
-  // Approximate Rayleigh colour and a forward lobe for coastal haze.
-  var rayleigh=.75*(1.+g*g);
-  let mie=2.81*forwardMist(d);
-  var c=mix(vec3f(.803,.835,.858),vec3f(.176,.406,.635)*(.82+.16*rayleigh),1.-exp(-h*5.6));
-  return c+vec3f(1.,.768,.521)*(.113*mie+.55*pow(g,96.)+3.8*pow(g,1660.));
+// World-aligned high ice clouds. A spherical shell keeps the streaks
+// finite approaching the horizon. Wind speed is in metres per second.
+fn upperSky(sky:vec3f,ray:vec3f)->vec3f{
+  if(ray.y<=.045){return sky;}
+  let height=7600.-view.eye.y;
+  let range=2.*height/(ray.y+sqrt(ray.y*ray.y+2.*height/6371000.));
+  let drift=vec2f(12.,-5.);
+  let axis=normalize(drift);
+  let pos=view.eye.xz+range*ray.xz-drift*view.time;
+  var q=vec2f(dot(pos,axis),dot(pos,vec2f(axis.y,-axis.x)))/vec2f(68000.,26000.);
+  let large=textureSampleLevel(skyNoise,repeatLinear,vec3f(q,.27),0.);
+  q.y+=.12*large.r+.055*large.g;
+  let fibres=textureSampleLevel(skyNoise,repeatLinear,vec3f(q*vec2f(1.47,3.6),.61),0.);
+  let sheet=smoothstep(.43,.79,large.r+.24*(large.g-.5));
+  let strands=smoothstep(.31,.76,.63*fibres.r+.37*fibres.g);
+  let wisp=textureSampleLevel(skyNoise,repeatLinear,vec3f(q*vec2f(3.2,9.4)+.095*large.gb,.19),0.);
+  let coverage=.14*sheet*strands*smoothstep(.045,.24,ray.y)*(.4+.8*wisp.g);
+  return mix(sky,mix(vec3f(.95,.61,.37),vec3f(.88,.89,.92),smoothstep(.06,.50,sun.y)),coverage);
+}
+fn cloudLayer(ray:vec3f)->vec4f{
+  let angle=atan2(ray.x,ray.z+1.e-7);
+  let height=sqrt(asin(sat(ray.y))*.63661977);
+  let uv=vec2f(angle*.15915494+.5,clamp(height,.0007,.9993));
+  return textureSampleLevel(skyBanks,repeatLinear,uv,0.);
+}
+fn atmosphere(ray:vec3f)->vec3f{
+  let layer=cloudLayer(ray);
+  return sqrt(layer.rgb+openSky(ray)*layer.a);
 }
 // Resolve the offshore waves at an angular scale as the individual
 // wave normals drop below a pixel. Share the horizon with the sky pass.
@@ -1373,23 +1576,14 @@ var<private> uv: vec2f;
   fragCoord=data.clip;
   uv=data.uv;
   var r=normalize(view.basis*vec3f(uv*view.lens,1.));
-  var sky=atmosphere(r);
-  var cp=r.xz/(max(.01,r.y)+.11)*.42+vec2f(.0028*view.time,1.45);
-  var light=field(cp+vec2f(-.012,-.009));
-  var cloud=.60*field(cp)+.27*field(cp*2.18)+.13*field(cp*4.4);
-  var wisps=mix(vec3f(1.08,1.015,.92),vec3f(.62,.688,.765),smoothstep(.42,.82,light));
-  let cloudCover=smoothstep(.516,.645,cloud)*smoothstep(.003,.066,r.y);
-  sky=mix(sky,wisps,cloudCover);
-  // Thin sunlit edges share the forward scattering of the adjacent air.
-  if(u32(view.optics)!=0u){
-    let through=4.*cloudCover*(1.-cloudCover)*(1.-smoothstep(.48,.79,light));
-    sky+=vec3f(.26,.214,.152)*through*smoothstep(.56,.97,dot(sun,r));
-  }
   let mist=airHaze(r);
+  if(r.y<-.002){return vec4f(linearColor(offshoreLight(r,mist)),-2.);}
+  let layer=cloudLayer(r);
+  var sky=sqrt(layer.rgb+layer.a*upperSky(openSky(r),r));
   let soft=forwardMist(r);
-  sky+=vec3f(.19,.14,.096)*soft*(.25+.75*cloud);
+  sky+=vec3f(.069,.055,.034)*soft*(.32+.68*layer.a);
   // Overlapping angular silhouettes avoid parallax from the small play area.
-  for(var i=0;i<3;i++){
+  for(var i=0;i<3&&r.y<.25;i++){
     let k=f32(i);
     let horizon=r.xz*(5.7+k*2.84)+vec2f(k*19.);
     let headland=fbm(horizon);
@@ -1401,9 +1595,7 @@ var<private> uv: vec2f;
     sky=mix(sky,cliff,(.71+.087*k)*(1.-smoothstep(ridge-.0013,ridge+.0013,r.y)));
   }
   // Continue the far sea in the sky pass when the camera is above a dune.
-  var oceanDistance=max(.05,view.eye.y)/max(.0001,-r.y);
-  var haze=mix(mist,.78*mist+.22*sky,smoothstep(126.,600.,oceanDistance));
-  sky=mix(sky,offshoreLight(r,haze),1.-smoothstep(-.002,.0006,r.y));
+  if(r.y<.0006){sky=mix(sky,offshoreLight(r,mist),1.-smoothstep(-.002,.0006,r.y));}
   return vec4f(linearColor(sky),select(-3.,-2.,r.y<0.));
 }`,
   land:`
@@ -3694,14 +3886,19 @@ async function init(){
     {texture:{}},{texture:{}},{buffer:{type:'read-only-storage'}},{texture:{}},
     {buffer:{type:'read-only-storage'}},{buffer:{type:'read-only-storage'}}].map((item,binding)=>
       ({binding,visibility:binding===6||binding>=8?GPUShaderStage.VERTEX:visibility,...item}));
+  entries.push({binding:12,visibility:GPUShaderStage.FRAGMENT,texture:{}},
+    {binding:13,visibility:GPUShaderStage.FRAGMENT,texture:{viewDimension:'3d'}});
   const group=device.createBindGroupLayout({entries});
   const drawLayout=device.createPipelineLayout({bindGroupLayouts:[group]});
   const sampler=device.createSampler({addressModeU:'repeat',addressModeV:'repeat',
     minFilter:'linear',magFilter:'linear',mipmapFilter:'linear'});
   const grain=grainField();
+  await bakeSky(r);
   function drawGroup(view,shadow,reflection=grain){
     const slots=[{buffer:view},sampler,r.track,shadow,grain,r.rings,{buffer:r.hair},reflection,{buffer:r.skin},{buffer:r.links}];
-    return device.createBindGroup({layout:group,entries:slots.map((resource,binding)=>({binding,resource}))});
+    const inputs=slots.map((resource,binding)=>({binding,resource}));
+    inputs.push({binding:12,resource:r.sky},{binding:13,resource:r.weather});
+    return device.createBindGroup({layout:group,entries:inputs});
   }
   sharedGroup=drawGroup(r.view,r.shadow,r.reflected.createView());
   r.mirrorGroup=drawGroup(r.mirror,r.shadow);
@@ -3824,14 +4021,19 @@ function scene(){
   camera=[x,eyeY,z];
   // Keep pitch independent of the lateral offset, even on narrow screens.
   const aspect=canvas.width/canvas.height;
-  const hy=(.363+.022*d.surf)*max(1,mix(1.24,.64,d.chase)/aspect);
+  const hy=(.363+.022*d.surf+.18*smooth(0,.65,d.skyPitch))*max(1,mix(1.24,.64,d.chase)/aspect);
   lens=[hy*aspect,hy];
   // Aim towards the open side of the bend. Normalise by the field of
   // view so the composition also works in a narrow portrait viewport.
   const offset=d.camDist*side;
   const lift=(.052+.49*(hy-.363)+.086*d.surf)*d.framing-d.chase*d.lower;
   const aim=add(focus,[cos(a)*offset,lift,-sin(a)*offset]);
-  const front=unit(sub(aim,camera)),right=unit(cross(front,up));
+  let front=unit(sub(aim,camera));
+  const right=unit(cross(front,up));
+  if(d.skyPitch>0){
+    const angle=min(d.skyPitch,1.46-Math.asin(clamp(front[1],-1,1)));
+    front=add(mul(front,cos(angle)),mul(cross(right,front),sin(angle)));
+  }
   axes=[...right,...cross(right,front),...front];
   smoothParts=[];corgi();
 
@@ -4232,12 +4434,17 @@ function controls(){
   canvas.onpointerdown=e=>{
     if(panel.open||e.button!==0)return;
     if(drag){
-      // One finger controls speed and heading. Add a second anywhere
-      // to slide, without changing the first finger's origin.
-      if(e.pointerType==='touch'&&drag.touch&&drag.second==null&&sim.go){
+      // A second finger keeps the running slide. At rest the pair
+      // can lift the view without touching the drive or pivot controls.
+      if(e.pointerType==='touch'&&drag.touch&&drag.second==null){
         canvas.setPointerCapture(e.pointerId);
         clearTimeout(drag.timer);
-        drag.second=e.pointerId;sim.touchSlide=true;
+        drag.second=e.pointerId;
+        if(sim.go)sim.touchSlide=true;
+        else{
+          sim.touchSteer=0;sim.swivel=0;
+          drag.look={a:drag.y,b:e.clientY,start:drag.y+e.clientY};
+        }
         dismissHint();autoOff();
       }
       return;
@@ -4278,7 +4485,16 @@ function controls(){
     drag.offset=offset;
   }
   canvas.onpointermove=e=>{
-    if(!drag||drag.id!==e.pointerId)return;
+    if(!drag)return;
+    if(drag.look){
+      if(e.pointerId===drag.id)drag.look.a=e.clientY;
+      else if(e.pointerId===drag.second)drag.look.b=e.clientY;
+      else return;
+      const rise=.5*(drag.look.start-drag.look.a-drag.look.b);
+      drag.skyPitch=clamp((rise-6)/drag.travel*.87,0,1.65);
+      return;
+    }
+    if(drag.id!==e.pointerId)return;
     const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
     if(!drag.moved&&hypot(dx,dy)<(drag.drive?8:5))return;
     if(!drag.moved){
@@ -4289,14 +4505,17 @@ function controls(){
     if(drag.drive){driveTouch(e.clientX,e.clientY);return}
     const arc=drag.orbit+dx*.009;
     sim.orbit=sim.view===1?clamp(arc,-.83,.83):arc;
-    sim.lift=clamp(drag.lift+dy*.006,-.24,.73);
+    if(!sim.go&&dy<0)drag.skyPitch=clamp((-dy-6)*.005,0,1.65);
+    else drag.skyPitch=0;
+    sim.lift=clamp(drag.lift+dy*.006,sim.go?-.24:min(0,drag.lift),.73);
   };
   canvas.onpointerup=canvas.onpointercancel=canvas.onlostpointercapture=e=>{
     if(drag?.id===e.pointerId){
       if(e.type!=='pointerup')sim.swivel=0;
       releaseDrag();
     }else if(drag?.second===e.pointerId){
-      drag.second=null;sim.touchSlide=false;
+      if(drag.look)releaseDrag();
+      else{drag.second=null;sim.touchSlide=false;}
     }
   };
   document.addEventListener('visibilitychange',()=>{
